@@ -1,5 +1,6 @@
 // Builds the dictation engine. Windows limits paths to 260 characters and the GPU (Vulkan)
 // shader build nests deeply, so the build runs on a short temporary drive letter that points
+// CI lets CMake pick the newest Visual Studio on the runner.
 // at the native/ folder (`subst`, no admin needed). Output still lands in native/b/Release.
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, statSync } from "node:fs";
@@ -26,7 +27,15 @@ try {
   const root = `${letter}:\\`;
   run(
     "cmake",
-    ["-S", "dictation", "-B", "b", "-G", "Visual Studio 17 2022", "-A", "x64"],
+    [
+      "-S",
+      "dictation",
+      "-B",
+      "b",
+      ...(process.env.CI ? [] : ["-G", "Visual Studio 17 2022"]),
+      "-A",
+      "x64",
+    ],
     root,
   );
   run("cmake", ["--build", "b", "--config", "Release", "--parallel"], root);
