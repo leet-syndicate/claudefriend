@@ -1,0 +1,118 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager};
+
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OutputLanguage {
+    /// Type what was said, in the language it was said.
+    #[default]
+    Original,
+    /// Translate to English (Whisper can only translate into English).
+    English,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Compute {
+    /// GPU when this build supports it, otherwise CPU.
+    #[default]
+    Auto,
+    Cpu,
+    Gpu,
+}
+
+impl Compute {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Cpu => "cpu",
+            Self::Gpu => "gpu",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DictationMode {
+    /// Press to start listening, press again to stop.
+    #[default]
+    Toggle,
+    /// Listen while the hotkey is held.
+    Hold,
+}
+
+impl DictationMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Toggle => "toggle",
+            Self::Hold => "hold",
+        }
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DictationSettings {
+    pub enabled: bool,
+    pub mode: DictationMode,
+    /// "auto" or a Whisper language code such as "de".
+    pub spoken_language: String,
+    pub output: OutputLanguage,
+    pub compute: Compute,
+    /// Toggle mode: stop listening by itself when you stop speaking (and are not just thinking).
+    pub auto_stop: bool,
+    /// Whole-phrase commands such as "open settings" run instead of being typed.
+    pub voice_commands: bool,
+    /// Input device name; `None` means the system default.
+    pub microphone: Option<String>,
+    /// e.g. `Ctrl+Shift+D`; the engine validates it and reports if another app owns it.
+    pub hotkey: String,
+    pub ai_cleanup: bool,
+}
+
+impl Default for DictationSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            mode: DictationMode::default(),
+            spoken_language: "auto".into(),
+            output: OutputLanguage::default(),
+            compute: Compute::default(),
+            auto_stop: false,
+            voice_commands: false,
+            microphone: None,
+            hotkey: "Ctrl+Shift+D".into(),
+            ai_cleanup: false,
+        }
+    }
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    pub dictation: DictationSettings,
+}
+
+/// Missing or unreadable file falls back to defaults; the next save rewrites it.
+pub fn load(path: &Path) -> Settings {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+pub fn save(path: &Path, settings: &Settings) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let text = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
+    fs::write(path, text).map_err(|e| e.to_string())
+}
+
+pub fn path(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    Ok(dir.join("settings.json"))
+}

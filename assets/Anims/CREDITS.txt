@@ -1,0 +1,26 @@
+CREDITS
+=======
+
+A special thank-you to **Buchberger Christopher**, known as **CodeChrisB**,
+for creating **MyClawd** and sharing its wonderful Clawd GIF animations.
+
+MyClawd adds personality and charm to Claude Code workflows, and these
+animations help make Claude Companion feel more alive. We truly appreciate
+the time, creativity, and care that went into making them and making them
+available for others to use.
+
+Even though the animations are freely available, we believe good work
+deserves recognition. Thank you, Christopher, for letting the community
+enjoy and build with your creations.
+
+MyClawd
+-------
+Project: https://github.com/CodeChrisB/MyClawd
+Creator: Buchberger Christopher (CodeChrisB)
+Live gallery: https://codechrisb.github.io/MyClawd/
+
+Claude Companion is an independent project and is not affiliated with,
+endorsed by, or sponsored by CodeChrisB or the MyClawd project.
+
+With appreciation,
+The ClaudeFriend Makers

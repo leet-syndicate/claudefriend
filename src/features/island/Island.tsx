@@ -1,0 +1,51 @@
+import { useClaudeUsage } from "../claude-usage/useClaudeUsage";
+import { useDictationState } from "../dictation/useDictationState";
+import { Collapsed } from "./Collapsed";
+import { Expanded } from "./Expanded";
+import { Flare } from "./Flare";
+import { SettingsButton } from "./SettingsButton";
+import { COLLAPSED, EXPANDED, TRANSITION_MS } from "./sizes";
+import { useIsland } from "./useIsland";
+
+export function Island() {
+  const { expanded, idleGif, toggle } = useIsland();
+  const usage = useClaudeUsage(expanded);
+  const dictation = useDictationState();
+  const size = expanded ? EXPANDED : COLLAPSED;
+
+  return (
+    <div className="flex h-full w-full justify-center">
+      <div
+        style={{
+          width: size.width,
+          height: size.height,
+          transitionDuration: `${TRANSITION_MS}ms`,
+        }}
+        className="ease-island relative transition-[width,height]"
+      >
+        <Flare side="left" />
+        <Flare side="right" />
+        <button
+          type="button"
+          onClick={toggle}
+          className="relative size-full overflow-hidden rounded-b-[22px] bg-black text-left text-white outline-none"
+        >
+          {/* Both views stay mounted at fixed widths and cross-fade, so text never reflows mid-animation. */}
+          <div
+            style={{ width: COLLAPSED.width, height: COLLAPSED.height }}
+            className={`absolute top-0 left-1/2 -translate-x-1/2 transition-opacity duration-150 ${expanded ? "opacity-0" : "opacity-100 delay-200"}`}
+          >
+            <Collapsed dictation={dictation} />
+          </div>
+          <div
+            style={{ width: EXPANDED.width, height: EXPANDED.height }}
+            className={`absolute top-0 left-1/2 -translate-x-1/2 transition-opacity duration-200 ${expanded ? "opacity-100 delay-100" : "opacity-0"}`}
+          >
+            <Expanded idleGif={idleGif} usage={usage} dictation={dictation} />
+          </div>
+        </button>
+        <SettingsButton visible={expanded} />
+      </div>
+    </div>
+  );
+}

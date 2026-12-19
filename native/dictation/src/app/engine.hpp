@@ -1,0 +1,51 @@
+#pragma once
+#include <chrono>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "app/auto_stop.hpp"
+#include "input/hotkey.hpp"
+#include "audio/recorder.hpp"
+#include "speech/transcriber.hpp"
+
+// Owns the global hotkey and runs record -> transcribe -> type cycles.
+// Toggle mode: press starts listening, the next press stops. Hold mode: listen while held.
+class Engine {
+public:
+    int run();  // blocks on the Win32 message loop until told to quit
+
+private:
+    void read_commands();  // stdin thread
+    void set_enabled(bool enable);
+    void on_hotkey();
+    void on_tick();
+    void begin();
+    void finish();
+    void cancel();
+    void process(const std::vector<float>& samples);
+    void deliver(const std::string& text);  // run it as a voice command or type it
+    std::vector<float> stop_recording();
+    bool hold_mode();
+    void ensure_timer();
+    void drop_stale_hotkeys();
+
+    std::mutex lock_;  // guards the settings below, which the stdin thread writes
+    std::string model_path_, microphone_;
+    bool hold_mode_ = false, commands_enabled_ = false, auto_stop_enabled_ = false;
+    TranscribeOptions options_;
+
+    Transcriber transcriber_;
+    AutoStop auto_stop_{transcriber_};
+    bool auto_session_ = false;           // this recording ends by itself when you stop speaking
+    std::unique_ptr<Recorder> recorder_;  // non-null while listening
+    std::chrono::steady_clock::time_point started_;
+    unsigned long loop_thread_ = 0;
+    unsigned long long timer_ = 0;  // runs while listening or while the hotkey is held
+    std::string hotkey_name_ = "Ctrl+Shift+D";  // guarded by lock_
+    Hotkey hotkey_ = *parse_hotkey("Ctrl+Shift+D");  // as requested; guarded by lock_
+    Hotkey registered_hotkey_{0, 0};
+    bool registered_ = false;
+    bool held_ = false;  // the hotkey's key is physically down
+};

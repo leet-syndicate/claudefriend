@@ -1,0 +1,654 @@
+ClaudeFriend — MyClawd GIF Map
+=====================================
+
+Purpose
+-------
+Maps every local GIF in ClaudeFriend to the closest matching MyClawd
+animation, when to play it, and what to show during otherwise quiet periods.
+
+Source basis
+------------
+Compared against the supplied MyClawd set catalogue (the catalogue pasted
+with this request). MyClawd set names below are written as their URL slug.
+A mapping marked "exact" has a matching MyClawd set. "Closest" means the
+local animation has no exact counterpart in the supplied catalogue.
+"Custom" means there is no suitable MyClawd equivalent.
+
+Runtime rules
+-------------
+1. Event animations are temporary. Return to the current persistent state
+   (context/effort/mode) or an idle animation after they finish.
+2. Never let a low-priority animation replace permission, user-question,
+   error, interrupt, or session-end states.
+3. Prefer confirmed PostToolUse results over PreToolUse attempts when
+   showing success animations (build, test, lint, deploy, Git push, API).
+4. Keep separate state per Claude Code session. If several sessions exist,
+   show the selected/most recently active session and retain the others.
+5. For inferred activities, require evidence from tool names, command text,
+   file paths, or output. Do not trigger merely because Claude mentions a
+   topic in prose.
+6. Use idle animations only when no higher-priority event or status needs
+   to be shown. Rotate them with a cooldown; avoid rapid random switching.
+7. MyClawd catalogue contains animations that may be useful as fallback
+   even when there is no local GIF with the same name.
+
+Priority suggestion (highest first)
+-----------------------------------
+permission / ask / interrupt / crash / offline / tool failure
+session end / session start / resume / rewind / clear
+agent handoff / agent report / agent spawn / agent activity
+active tool or development activity (debug, test, build, Git, API, etc.)
+context compaction
+context / effort / mode persistent status
+done / celebrate
+idle rotation
+
+LOCAL GIF -> MYCLAWD SET -> TRIGGER / USE
+=========================================
+
+agents/
+-------
+agents_running.gif
+  -> agents (closest)
+  -> Multiple sub-agents are active concurrently. Use when more than one
+     agent is running; otherwise use agent.
+
+agent_backgroundtask.gif
+  -> background-task (exact)
+  -> An agent/tool has been launched asynchronously and is still running.
+
+agent_handoff.gif
+  -> handoff (exact)
+  -> Control or work is handed from the parent session to a sub-agent.
+
+agent_report.gif
+  -> agent-report (exact)
+  -> A sub-agent returns its result or finishes reporting.
+
+agent_run.gif
+  -> agent (exact)
+  -> A sub-agent is actively working.
+
+agent_spawn.gif
+  -> agent-spawn (exact)
+  -> A new sub-agent is created.
+
+agent_teammateidle.gif
+  -> teammate-idle (exact)
+  -> A teammate/sub-agent is idle and waiting for work.
+
+build/
+------
+build.gif
+  -> build (exact)
+  -> A build command starts; keep it active while building and show success
+     only after a successful result. On failure, use tool_failure/stop_failure.
+
+container.gif
+  -> container (exact)
+  -> Docker/Podman image or container build activity is detected.
+
+deploy.gif
+  -> deploy (exact)
+  -> A deployment command or deployment integration is running. Distinguish
+     attempted deployment from successful deployment.
+
+context/
+--------
+compacting.gif
+  -> compacting (exact)
+  -> Between PreCompact and PostCompact. End when PostCompact arrives.
+
+context_autocompact.gif
+  -> auto-compact (exact)
+  -> Automatic compaction is imminent or has been initiated. Use the actual
+     compaction trigger where available; do not infer from a high percentage
+     alone if compaction has not started.
+
+context_empty.gif
+  -> context-empty (exact)
+  -> Context usage is near the bottom of the selected scale.
+
+context_full.gif
+  -> context-full (exact)
+  -> Context usage is near the top of the selected scale. This is a threshold
+     state, not proof that compaction has already started.
+
+context_half.gif
+  -> context-half (exact)
+  -> Context usage is around 50%.
+
+context_quarter.gif
+  -> context-quarter (exact)
+  -> Context usage is around 25%.
+
+context_threequarters.gif
+  -> context-three-quarters (exact)
+  -> Context usage is around 75%.
+
+dev_work/
+---------
+api_request.gif
+  -> api-request (exact)
+  -> Claude makes an HTTP/API request. Show response class/status only when
+     the tool output actually provides it.
+
+benchmark.gif
+  -> benchmark (exact)
+  -> A benchmark or profiling run is underway. Examples include explicit
+     benchmark commands or profiler invocation.
+
+debug.gif
+  -> debug (exact)
+  -> Debugger use, targeted bug investigation, repeated inspect/fix/test
+     cycle, or explicit debugging tools. Avoid triggering for ordinary edits.
+
+lint.gif
+  -> lint (exact)
+  -> A linter or formatter runs (for example ESLint, Prettier, Ruff, Clippy).
+     Use success/failure result to decide what follows.
+
+merge_conflict.gif
+  -> merge-conflict (exact)
+  -> Git reports an unresolved merge/rebase conflict or conflict markers
+     are being resolved. Do not trigger for every merge.
+
+security.gif
+  -> security (exact)
+  -> Security scanner, dependency audit, secret scan, or explicit security
+     audit is running.
+
+docs/
+-----
+docs_read.gif
+  -> docs-read (exact)
+  -> Claude reads project documentation, API documentation, README files,
+     or relevant Markdown guides. Avoid triggering for every Markdown file.
+
+memory_write.gif
+  -> memory-write (exact)
+  -> Claude writes or edits its persistent project memory files, such as
+     MEMORY.md or the configured auto-memory directory.
+
+effort/
+-------
+effort_high.gif
+  -> effort-high (exact)
+  -> Active session effort is high.
+
+effort_low.gif
+  -> effort-low (exact)
+  -> Active session effort is low.
+
+effort_max.gif
+  -> effort-max (exact)
+  -> Active session effort is max.
+
+effort_medium.gif
+  -> effort-medium (exact)
+  -> Active session effort is medium.
+
+effort_xhigh.gif
+  -> effort-xhigh (exact)
+  -> Active session effort is extra-high.
+
+git/
+----
+git_commit.gif
+  -> git-commit (exact)
+  -> A Git commit is being created; confirm success from the command result.
+
+git_dig.gif
+  -> git (exact)
+  -> Claude inspects Git history, diffs, branches, blame, or repository state.
+
+git_pr.gif
+  -> git-pr (exact)
+  -> Claude creates, reviews, or merges a pull request using gh or a GitHub
+     integration. Distinguish create/review/merge in event metadata.
+
+git_push.gif
+  -> git-push (exact)
+  -> A Git push is attempted; confirm successful completion before showing
+     it as a completed push.
+
+idle/
+-----
+idle.gif
+  -> idle (exact)
+  -> Default fallback when Claude is waiting and no other idle animation is
+     selected.
+
+idle_book.gif
+  -> idle-book (exact)
+  -> Low-activity fallback during a longer wait.
+
+idle_chat.gif
+  -> idle-chat (exact)
+  -> Occasional idle variation during a longer wait.
+
+idle_coffee.gif
+  -> idle-coffee (exact)
+  -> Occasional idle variation during a longer wait or long-running task.
+
+idle_fall.gif
+  -> idle-fall (closest: idle-fall)
+  -> Ambient idle variation. The supplied catalogue calls this idle-fall.
+
+idle_heart.gif
+  -> idle-heart (exact)
+  -> Rare, friendly idle variation; use sparingly.
+
+idle_juggle.gif
+  -> idle-juggle (exact)
+  -> Ambient idle variation during a quiet wait.
+
+idle_look.gif
+  -> idle-look (exact)
+  -> Default alternate idle; good for short gaps between events.
+
+idle_sleep.gif
+  -> idle-doze (closest)
+  -> Use during a prolonged inactive wait or when the user is away.
+
+idle_swag.gif
+  -> idle-swag (exact)
+  -> Rare idle variation.
+
+idle_walk.gif
+  -> idle-walk (exact)
+  -> Ambient idle variation during a longer wait.
+
+idle_yawn.gif
+  -> idle-yawn (exact)
+  -> Use for a prolonged wait, especially during late hours.
+
+idle/other_idle/
+----------------
+celebrate.gif
+  -> celebrate (exact)
+  -> A meaningful milestone succeeds: tests pass, build succeeds, task
+     completes, or deployment succeeds. Avoid celebrating every tool call.
+
+disco.gif
+  -> disco (exact)
+  -> Rare playful idle/reward animation. Use only when the user enables
+     playful animations or after a major success.
+
+dj.gif
+  -> dj (exact)
+  -> Rare playful idle variation; optional user-triggered animation.
+
+radio.gif
+  -> radio (exact)
+  -> Rare playful idle variation; optional user-triggered animation.
+
+limits/
+-------
+limit_5h.gif
+  -> limit-5h (exact)
+  -> Claude account's 5-hour usage limit is reached or usage is blocked by it.
+     Use only when the account usage source confirms this.
+
+limit_7d.gif
+  -> limit-7d (exact)
+  -> Claude account's weekly/7-day usage limit is reached. Requires confirmed
+     account usage data.
+
+limit_api_cost.gif
+  -> limit-api-cost (exact)
+  -> API spend/cost limit is reached. Do not use for a Claude subscription
+     usage limit; these are different quota systems.
+
+misc/
+-----
+hello.gif
+  -> hello (exact)
+  -> App launch, first widget reveal, or a newly detected Claude session.
+     Add a cooldown so it does not play on every reconnect.
+
+night_owl.gif
+  -> night-owl (exact)
+  -> Optional overlay/idle variant during locally configured late-night hours.
+     It should not replace a more important activity animation.
+
+modes/
+------
+mode_auto.gif
+  -> mode-auto (exact)
+  -> Permission/operation mode is confirmed as auto.
+
+mode_default.gif
+  -> mode-default (exact)
+  -> Permission mode is confirmed as default.
+
+mode_edit.gif
+  -> mode-edit (exact)
+  -> Permission mode is confirmed as accept-edits/edit.
+
+mode_fast.gif
+  -> fast-mode (exact)
+  -> Fast mode is confirmed enabled. Do not infer it from model choice alone.
+
+mode_plan.gif
+  -> mode-plan (exact)
+  -> Plan mode is confirmed active.
+
+mode_switch.gif
+  -> model-switch (exact)
+  -> A model switch is confirmed. This is an event animation, then return to
+     the current mode/effort state.
+
+multimodal/
+------------
+excel.gif
+  -> excel (exact)
+  -> Claude reads or edits an Excel/spreadsheet file. Prefer MIME type,
+     extension, or a spreadsheet-capable tool signal.
+
+paste_image.gif
+  -> paste-image (exact)
+  -> The incoming user prompt includes an image attachment. Voice/image
+     attachment visibility depends on Claude Code version and hook payload.
+
+pdf.gif
+  -> pdf (exact)
+  -> Claude reads or processes a PDF.
+
+powerpoint.gif
+  -> powerpoint (exact)
+  -> Claude reads or edits a PowerPoint presentation.
+
+screenshot.gif
+  -> screenshot (exact)
+  -> Claude processes an image known to be a screenshot. A generic image
+     attachment alone cannot prove it is a screenshot.
+
+voice_input.gif
+  -> voice-input (exact)
+  -> Voice-origin metadata is available. If only transcribed prompt text is
+     exposed, do not pretend the input was definitely spoken.
+
+problems/
+---------
+offline.gif
+  -> offline (exact)
+  -> Connectivity check or Claude connection state confirms offline status.
+
+stop_failure.gif
+  -> stop-failure (exact)
+  -> The Claude/API request or turn fails. Use when the failure is at the
+     request/turn level, not merely a failed shell command.
+
+tool_failure.gif
+  -> tool-failure (exact)
+  -> A tool invocation fails. Return to the appropriate activity after retry.
+
+session/
+--------
+clear.gif
+  -> clear (exact)
+  -> Conversation is cleared. Distinguish a cleared conversation from a
+     session that is actually ending.
+
+cwd.gif
+  -> cwd (exact)
+  -> Current working directory changes.
+
+done.gif
+  -> done (exact)
+  -> Claude finishes its response/turn (Stop). Then return to persistent
+     status or idle.
+
+interrupt.gif
+  -> interrupt (exact)
+  -> User interrupts Claude, for example with Esc.
+
+login.gif
+  -> login (exact)
+  -> Only when authentication/login is positively detected. Do not play
+     simply because the CLI process starts.
+
+prompt.gif
+  -> prompt (exact)
+  -> A user prompt is submitted.
+
+resume.gif
+  -> resume (exact)
+  -> An existing session is resumed.
+
+rewind.gif
+  -> rewind (exact)
+  -> Conversation rewind is positively detected.
+
+session_end.gif
+  -> session-end (exact)
+  -> Claude Code session terminates. This is distinct from a completed turn.
+
+session_start.gif
+  -> session-start (exact)
+  -> A new Claude Code session starts.
+
+update_available.gif
+  -> update-available (exact)
+  -> Installed Claude Code version is older than the latest version reported
+     by a trusted version check. Cache checks and avoid frequent network calls.
+
+special/
+--------
+celebrate.gif
+  -> celebrate (exact)
+  -> Same trigger as idle/other_idle/celebrate.gif. Prefer one canonical file
+     or use this copy for a separate event-specific animation slot.
+
+friday_deploy.gif
+  -> friday-deploy (exact)
+  -> A deployment is running AND the local date is Friday the 13th. Otherwise
+     use deploy.gif. Do not trigger merely because it is Friday.
+
+tools/
+------
+bash.gif
+  -> bash (exact)
+  -> A Bash/shell command is running. This is a broad fallback when no more
+     specific command classifier (build, lint, Git, deploy, etc.) matches.
+
+scheduled_task.gif
+  -> scheduled-task (exact)
+  -> A scheduled Claude task fires or a scheduled execution begins.
+
+search.gif
+  -> search (exact)
+  -> WebSearch or another explicit search tool is invoked.
+
+skills.gif
+  -> skills (exact)
+  -> A Claude Code Skill is invoked/loaded.
+
+tools.gif
+  -> tools (exact)
+  -> A connected MCP/plugin/external tool is invoked and no more specific
+     tool animation applies.
+
+web_fetch.gif
+  -> web-fetch (exact)
+  -> WebFetch or an equivalent page-fetch tool is invoked.
+
+weather/
+--------
+cloudy.gif
+  -> cloudy (exact)
+  -> Weather display only: show when the weather source reports cloudy.
+
+hurricane.gif
+  -> hurricane (exact)
+  -> Weather display only: show when the weather source reports hurricane
+     conditions or an official hurricane alert. Do not infer from wind alone.
+
+partly_cloudy.gif
+  -> partly-cloudy (exact)
+  -> Weather display only: show when the weather source reports partly cloudy.
+
+rain.gif
+  -> rain (exact)
+  -> Weather display only: show when the weather source reports rain.
+
+snow.gif
+  -> snow (exact)
+  -> Weather display only: show when the weather source reports snow.
+
+sunny.gif
+  -> sunny (exact)
+  -> Weather display only: show when the weather source reports sunny/clear.
+
+thunder.gif
+  -> thunder (exact)
+  -> Weather display only: show when the weather source reports a thunderstorm.
+
+working/
+--------
+ask.gif
+  -> ask (exact)
+  -> Claude invokes AskUserQuestion or otherwise explicitly requests user
+     input. Keep visible until the user responds or the question is dismissed.
+
+permission.gif
+  -> permission (exact)
+  -> A PermissionRequest hook/event occurs. Keep visible until permission is
+     resolved.
+
+reading.gif
+  -> reading (exact)
+  -> Claude reads project files or documentation. Use Read and relevant
+     file-reading tools; do not classify every tool call as reading.
+
+testing.gif
+  -> testing (exact)
+  -> Test runner or test command is active. Show result only after completion.
+
+todo_list.gif
+  -> todo-list (exact)
+  -> Claude creates, updates, or completes a task/todo list.
+
+writing.gif
+  -> writing (exact)
+  -> Claude writes or edits code/files (for example Write or Edit tools).
+
+MYCLAWD SETS WITH NO DEDICATED LOCAL GIF
+========================================
+These catalogue entries have no same-purpose file in the supplied local tree.
+They can be used as optional fallback/ambient animations, but are not required.
+
+thinking
+  -> Best gap filler while Claude is processing a prompt and no tool activity
+     is currently visible. Do not present this as access to private reasoning.
+
+mode-sandbox
+  -> Optional if a reliable sandbox-state detector is added. Do not infer
+     sandbox enforcement from a generic permission mode.
+
+effort-adaptive
+  -> Optional if the CLI exposes the resolved adaptive effort state. Otherwise
+     show the actual resolved effort level or no effort animation.
+
+effort-ultrathink
+  -> Optional prompt-level indicator if the current CLI version and prompt
+     semantics support ultrathink. It is not a normal persistent effort level.
+
+tutorial
+  -> Optional when a tutorial is explicitly being followed step by step.
+
+learned
+  -> Optional for a user-facing "learned" moment, but there is no reliable
+     dedicated hook proving that Claude has learned something.
+
+video
+  -> Optional when a video attachment or video-processing tool is positively
+     identified.
+
+multitasking
+  -> Optional when multiple distinct applications/tools are demonstrably
+     active at once. Multiple Claude tool calls alone do not prove this.
+
+auto-compact
+  -> Already represented locally by context_autocompact.gif.
+
+compacting
+  -> Already represented locally by context/compacting.gif.
+
+context-empty / quarter / half / three-quarters / full
+  -> Already represented by the local context GIFs.
+
+limit-5h / limit-7d / limit-api-cost
+  -> Already represented by the local limits GIFs.
+
+session lifecycle sets
+  -> Already represented by local session GIFs.
+
+error sets (tool-failure, offline, stop-failure)
+  -> Already represented by local problems GIFs.
+
+idle sets
+  -> Already represented by local idle GIFs.
+
+weather sets
+  -> Already represented by local weather GIFs.
+
+fun/speech sets (right, lets-look, tests-pass, sorry, great-question,
+proceed, thinking-aloud)
+  -> No dedicated local GIF. Optional only; these are conversational flavor
+     animations, not reliable activity-state indicators.
+
+new-mail
+  -> No local GIF. Also requires a mail/notification integration.
+
+legal
+  -> No local GIF. Static information/legal animation; not needed for runtime
+     activity feedback.
+
+overworked
+  -> No local GIF. Could be approximated by idle_yawn.gif or idle_coffee.gif,
+     but should not be automatically asserted from session duration alone.
+
+RECOMMENDED GAP-FILLING BEHAVIOUR
+=================================
+Use this order whenever no event animation is active:
+
+1. If Claude is processing a prompt but no tool is currently running:
+   MyClawd "thinking" (if bundled later), otherwise idle_look.gif or idle.gif.
+2. If Claude is waiting for the user:
+   idle.gif, with occasional idle_book.gif / idle_coffee.gif / idle_look.gif.
+3. If a tool is running but its type is unknown:
+   tools.gif for external tools; bash.gif for shell; otherwise reading.gif
+   only if the tool is actually reading.
+4. If the session is inactive for a long time:
+   idle_sleep.gif or idle_yawn.gif. Use idle_doze semantics for idle_sleep.
+5. If it is late locally:
+   night_owl.gif can be layered into the idle selection, not override events.
+6. After a successful meaningful milestone:
+   celebrate.gif briefly, then restore the previous persistent/idle state.
+
+Suggested idle rotation:
+  idle.gif -> idle_look.gif -> idle_book.gif -> idle_coffee.gif ->
+  idle_walk.gif -> idle_juggle.gif -> idle_chat.gif -> idle.gif
+
+Use randomized timing with a minimum dwell time (for example 20–45 seconds)
+and per-animation cooldowns. Do not rotate while permission, ask, errors,
+interrupts, compaction, or active high-priority events are present.
+
+IMPORTANT DETECTION CAVEATS
+===========================
+- Claude Code hooks report lifecycle/tool events, not Claude's private chain
+  of thought. "thinking" is a presentation state inferred from processing
+  between visible events.
+- Some catalogue states require local OS integrations, account data, or
+  command-output parsing; they are not all native hook events.
+- Command classification should use both PreToolUse and PostToolUse:
+  start the activity on the former, confirm success/failure on the latter.
+- Never show a success animation solely because a command was attempted.
+- Keep source event, confidence, session ID, and timestamp in the internal
+  event model so animation choices can be debugged.
+- When no confident match exists, use a neutral idle animation rather than
+  guessing.
+
+End of map.

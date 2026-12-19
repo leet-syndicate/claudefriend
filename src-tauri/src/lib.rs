@@ -1,0 +1,57 @@
+mod commands;
+mod services;
+mod windows;
+
+use services::dictation::DictationService;
+use services::settings;
+use services::updater::UpdateState;
+use services::usage_cache::UsageCache;
+use tauri::Manager;
+use windows::hit_area::{spawn_click_through, HitArea};
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(HitArea::default())
+        .manage(UsageCache::default())
+        .manage(DictationService::default())
+        .manage(UpdateState::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::set_island_hit_area,
+            commands::usage::get_claude_usage,
+            commands::settings::get_settings,
+            commands::settings::set_settings,
+            commands::settings::open_settings_window,
+            commands::settings::settings_ready,
+            commands::microphones::list_microphones,
+            commands::media::is_media_playing,
+            commands::capabilities::get_dictation_capabilities,
+            commands::updates::get_update_status,
+            commands::updates::check_for_update,
+            commands::updates::install_update
+        ])
+        .setup(|app| {
+            let island = app
+                .get_webview_window("island")
+                .ok_or("island window missing from config")?;
+            windows::island::place_top_center(&island, None)?;
+            spawn_click_through(island.clone(), app.state::<HitArea>().inner().clone());
+            island.show()?;
+            restore_dictation(app.handle());
+            services::updater::spawn_background_check(app.handle().clone());
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running ClaudeFriend");
+}
+
+/// Re-enables the hotkey at launch if the user left dictation on.
+fn restore_dictation(app: &tauri::AppHandle) {
+    let Ok(path) = settings::path(app) else {
+        return;
+    };
+    let dictation = settings::load(&path).dictation;
+    if let Err(message) = app.state::<DictationService>().apply(app, &dictation) {
+        eprintln!("dictation hotkey unavailable: {message}");
+    }
+}

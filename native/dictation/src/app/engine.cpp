@@ -1,0 +1,257 @@
+#include "app/engine.hpp"
+
+#include <windows.h>
+
+#include <iostream>
+#include <thread>
+
+#include "voice/commands.hpp"
+#include "audio/devices.hpp"
+#include "core/protocol.hpp"
+#include "core/system.hpp"
+#include "input/typer.hpp"
+
+namespace {
+
+constexpr UINT kEnable = WM_APP + 1, kDisable = WM_APP + 2;
+constexpr int kHotkeyId = 1;
+constexpr UINT kTickMs = 20;  // drains the microphone and watches for key release
+constexpr size_t kMinSamples = kSampleRate * 3 / 10;  // shorter = accidental tap
+constexpr unsigned long long kMinFreeMb = 700;        // small-q5_1 needs roughly 500 MB
+constexpr auto kMaxListening = std::chrono::seconds(120);
+
+bool down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+
+}  // namespace
+
+bool Engine::hold_mode() {
+    std::lock_guard guard(lock_);
+    return hold_mode_;
+}
+
+void Engine::ensure_timer() {
+    if (!timer_) timer_ = SetTimer(nullptr, 0, kTickMs, nullptr);
+}
+
+void Engine::set_enabled(bool enable) {
+    Hotkey wanted;
+    std::string name;
+    {
+        std::lock_guard guard(lock_);
+        wanted = hotkey_;
+        name = hotkey_name_;
+    }
+    bool changed = registered_ && (wanted.modifiers != registered_hotkey_.modifiers || wanted.vk != registered_hotkey_.vk);
+    if (changed) {  // the user picked a new key combo while dictation was on
+        cancel();
+        UnregisterHotKey(nullptr, kHotkeyId);
+        registered_ = false;
+    }
+    if (enable && !registered_) {
+        // No MOD_NOREPEAT: with it Windows delivers held-key repeats to the focused app as
+        // typed letters. Without it they become (swallowed) hotkey messages we ignore.
+        registered_ = RegisterHotKey(nullptr, kHotkeyId, wanted.modifiers, wanted.vk);
+        if (!registered_) {
+            proto::send("ack\tenable\terror\t" + name + " is already used by another app");
+            return;
+        }
+        registered_hotkey_ = wanted;
+    } else if (!enable && registered_) {
+        cancel();
+        UnregisterHotKey(nullptr, kHotkeyId);
+        registered_ = false;
+    }
+    if (!enable) return;
+    proto::send("ack\tenable\tok");
+    if (recorder_) return;  // mid-session: the model reloads lazily if the compute setting changed
+
+    // After the ack so Settings answers instantly; a hotkey press meanwhile just queues.
+    std::string model, error;
+    TranscribeOptions options;
+    {
+        std::lock_guard guard(lock_);
+        model = model_path_;
+        options = options_;
+    }
+    if (!transcriber_.load(model, options.gpu, error)) proto::error(error);
+}
+
+void Engine::on_hotkey() {
+    if (held_) return;  // auto-repeat of a press we already handled
+    held_ = true;
+    ensure_timer();
+    if (!hold_mode()) {
+        if (recorder_) finish();
+        else begin();
+    } else if (!recorder_) {
+        begin();  // hold mode ends in on_tick, when the key is released
+    }
+}
+
+void Engine::on_tick() {
+    if (recorder_) {
+        recorder_->poll();
+        if (auto_session_) {
+            AutoStop::Action action = auto_stop_.tick(recorder_->samples());
+            if (action == AutoStop::Action::Stop) finish();
+            else if (action == AutoStop::Action::Cancel) cancel();
+        }
+    }
+    if (held_ && !down(registered_hotkey_.vk)) {
+        held_ = false;
+        if (hold_mode() && recorder_) finish();
+    }
+    if (recorder_ && std::chrono::steady_clock::now() - started_ > kMaxListening) finish();
+    if (timer_ && !held_ && !recorder_) {
+        KillTimer(nullptr, timer_);
+        timer_ = 0;
+    }
+}
+
+void Engine::begin() {
+    std::string mic, model, error;
+    TranscribeOptions options;
+    bool automatic;
+    {
+        std::lock_guard guard(lock_);
+        mic = microphone_;
+        model = model_path_;
+        options = options_;
+        automatic = auto_stop_enabled_ && !hold_mode_;  // hold mode already ends when you let go
+    }
+    auto recorder = std::make_unique<Recorder>();
+    if (!recorder->start(find_device(mic), error)) return proto::error(error);
+    recorder_ = std::move(recorder);
+    started_ = std::chrono::steady_clock::now();
+    auto_session_ = automatic;
+    if (auto_session_) auto_stop_.begin(model, options);
+    proto::state("listening");
+}
+
+std::vector<float> Engine::stop_recording() {
+    std::vector<float> samples = recorder_->stop();
+    recorder_.reset();
+    return samples;
+}
+
+void Engine::cancel() {
+    held_ = false;
+    auto_session_ = false;
+    auto_stop_.wait();
+    if (recorder_) {
+        stop_recording();
+        proto::state("idle");
+    }
+    if (timer_) {
+        KillTimer(nullptr, timer_);
+        timer_ = 0;
+    }
+}
+
+void Engine::finish() {
+    std::vector<float> samples = stop_recording();
+    auto_stop_.wait();  // the transcriber is free again once a running check is done
+    std::optional<std::string> checked = auto_session_ ? auto_stop_.take_transcript() : std::nullopt;
+    auto_session_ = false;
+    if (checked) {
+        proto::state("transcribing");
+        deliver(*checked);  // the pause check already transcribed exactly this audio
+    } else {
+        process(samples);
+    }
+    drop_stale_hotkeys();
+}
+
+void Engine::process(const std::vector<float>& samples) {
+    if (samples.size() < kMinSamples) return proto::state("idle");
+
+    std::string model, text, error;
+    TranscribeOptions options;
+    {
+        std::lock_guard guard(lock_);
+        model = model_path_;
+        options = options_;
+    }
+    proto::state("transcribing");
+    if (sys::free_memory_mb() < kMinFreeMb) return proto::error("Not enough free memory right now");
+    sys::Budget budget = sys::plan_transcription();  // scales with the CPU and how busy it is
+    {
+        sys::PriorityScope scope(budget.background);
+        if (!transcriber_.run(model, samples, budget.threads, options, text, error)) return proto::error(error);
+    }
+    deliver(text);
+}
+
+void Engine::deliver(const std::string& text) {
+    bool commands;
+    {
+        std::lock_guard guard(lock_);
+        commands = commands_enabled_;
+    }
+    if (auto command = commands && !text.empty() ? match_command(text) : std::nullopt) {
+        proto::command(*command);  // the app runs it; nothing is typed
+    } else if (!text.empty()) {
+        wait_for_modifiers_released();
+        if (!type_text(text)) return proto::error("Couldn't type into that window");
+    }
+    proto::state("idle");
+}
+
+// Transcribing blocks the message loop; presses that queued meanwhile are stale.
+void Engine::drop_stale_hotkeys() {
+    MSG msg;
+    while (PeekMessageW(&msg, nullptr, WM_HOTKEY, WM_HOTKEY, PM_REMOVE)) {}
+}
+
+void Engine::read_commands() {
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        size_t tab = line.find('\t');
+        std::string command = line.substr(0, tab);
+        std::string arg = tab == std::string::npos ? "" : line.substr(tab + 1);
+
+        if (command == "enable") {
+            PostThreadMessageW(loop_thread_, kEnable, 0, 0);
+        } else if (command == "disable") {
+            PostThreadMessageW(loop_thread_, kDisable, 0, 0);
+        } else if (command == "quit") {
+            break;
+        } else {
+            std::lock_guard guard(lock_);
+            if (command == "model") model_path_ = arg;
+            else if (command == "mic") microphone_ = arg;
+            else if (command == "mode") hold_mode_ = arg == "hold";
+            else if (command == "language") options_.language = arg.empty() ? "auto" : arg;
+            else if (command == "translate") options_.translate = arg == "1";
+            else if (command == "compute") options_.gpu = arg != "cpu";  // "auto" and "gpu" both use it if present
+            else if (command == "hotkey") {
+                if (auto parsed = parse_hotkey(arg)) hotkey_ = *parsed, hotkey_name_ = arg;
+            } else if (command == "commands") {
+                commands_enabled_ = arg == "1";
+            } else if (command == "autostop") {
+                auto_stop_enabled_ = arg == "1";
+            }
+        }
+    }
+    PostThreadMessageW(loop_thread_, WM_QUIT, 0, 0);  // also covers the parent dying (stdin EOF)
+}
+
+int Engine::run() {
+    MSG msg;
+    PeekMessageW(&msg, nullptr, 0, 0, PM_NOREMOVE);  // create this thread's queue before others post to it
+    loop_thread_ = GetCurrentThreadId();
+    std::thread(&Engine::read_commands, this).detach();
+
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (msg.message == WM_HOTKEY) {
+            on_hotkey();
+        } else if (msg.message == WM_TIMER && msg.wParam == timer_) {
+            on_tick();
+        } else if (msg.message == kEnable || msg.message == kDisable) {
+            set_enabled(msg.message == kEnable);
+        }
+    }
+    set_enabled(false);
+    return 0;
+}
