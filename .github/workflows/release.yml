@@ -1,5 +1,6 @@
 # Publishes a GitHub release when a version tag is pushed (git tag v0.2.0 && git push --tags).
 # The release carries the Windows installer plus latest.json, which installed apps read to update.
+# Only GitHub's own actions are used (the repo restricts third-party ones); Rust and gh come with the runner.
 name: Release
 
 on:
@@ -13,23 +14,29 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
+      - run: npm install -g pnpm@12.30.1
       - run: pnpm install --frozen-lockfile
-      - uses: tauri-apps/tauri-action@v0
+      - name: Build and sign
+        run: pnpm tauri build
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: ClaudeFriend ${{ github.ref_name }}
-          releaseDraft: false
-          prerelease: false
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis" -Filter "*-setup.exe" | Select-Object -First 1
+          $signature = (Get-Content "$($installer.FullName).sig" -Raw).Trim()
+          $url = "https://github.com/${{ github.repository }}/releases/download/$tag/$($installer.Name)"
+          @{
+            version  = $tag.TrimStart("v")
+            notes    = "ClaudeFriend $tag"
+            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{ "windows-x86_64" = @{ signature = $signature; url = $url } }
+          } | ConvertTo-Json -Depth 5 | Set-Content latest.json
+          gh release create $tag $installer.FullName latest.json --verify-tag --title "ClaudeFriend $tag" --notes "Windows installer. Installed copies update themselves from this release."
