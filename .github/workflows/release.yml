@@ -19,6 +19,8 @@ jobs:
           node-version: 22
       - run: npm install -g pnpm@12.30.1
       - run: pnpm install --frozen-lockfile
+      - name: Build dictation engine
+        run: pnpm native:build
       - name: Build and sign
         run: pnpm tauri build
         env:

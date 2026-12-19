@@ -13,16 +13,41 @@ use crate::services::voice_commands;
 
 const MODEL_FILE: &str = "ggml-small-q5_1.bin";
 
-/// shortcut: dev build location; bundle the exe as a Tauri sidecar when packaging.
+const ENGINE_EXE: &str = "claudefriend-dictation.exe";
+const MODEL_URL: &str =
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin";
+
+/// The installer puts the engine in `engine/` beside the app; a dev build uses native/b/Release.
 fn engine_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../native/b/Release/claudefriend-dictation.exe")
+    let installed = std::env::current_exe()
+        .ok()
+        .and_then(|exe| Some(exe.parent()?.join("engine").join(ENGINE_EXE)));
+    match installed {
+        Some(path) if path.exists() => path,
+        _ => PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../native/b/Release")
+            .join(ENGINE_EXE),
+    }
+}
+
+/// Downloads the speech model (~190 MB) on first use; only a complete file gets the real name.
+fn download_model(target: &std::path::Path) -> Result<(), String> {
+    let fail = |e: &dyn std::fmt::Display| format!("Couldn't download the speech model: {e}");
+    std::fs::create_dir_all(target.parent().ok_or("Bad model path")?).map_err(|e| fail(&e))?;
+    let mut response = reqwest::blocking::get(MODEL_URL)
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| fail(&e))?;
+    let part = target.with_extension("part");
+    let mut file = std::fs::File::create(&part).map_err(|e| fail(&e))?;
+    std::io::copy(&mut response, &mut file).map_err(|e| fail(&e))?;
+    std::fs::rename(&part, target).map_err(|e| fail(&e))
 }
 
 /// The engine command with its pipes set up and no console window.
 pub fn command() -> Result<Command, String> {
     let exe = engine_path();
     if !exe.exists() {
-        return Err("Dictation engine isn't built (run: pnpm native:build)".into());
+        return Err("Dictation engine isn't built - reinstall ClaudeFriend".into());
     }
     let mut cmd = Command::new(exe);
     cmd.stdin(Stdio::piped())
@@ -51,7 +76,7 @@ impl Engine {
             .join("models")
             .join(MODEL_FILE);
         if !model.exists() {
-            return Err("Speech model missing (run: pnpm native:model)".into());
+            download_model(&model)?;
         }
 
         let mut child = command()?
