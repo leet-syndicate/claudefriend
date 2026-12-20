@@ -24,9 +24,10 @@ jobs:
         shell: pwsh
         run: |
           Invoke-WebRequest "https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-sdk.exe" -OutFile vulkan-sdk.exe
-          .\vulkan-sdk.exe --accept-licenses --default-answer --confirm-command install com.lunarg.vulkan.core com.lunarg.vulkan.glslc
+          .\vulkan-sdk.exe --accept-licenses --default-answer --confirm-command install com.lunarg.vulkan.core
           if ($LASTEXITCODE -ne 0) { throw "Vulkan SDK install failed" }
           $sdk = (Get-ChildItem C:\VulkanSDK | Sort-Object Name -Descending | Select-Object -First 1).FullName
+          if (-not (Test-Path "$sdk\Bin\glslc.exe")) { throw "glslc.exe not found in $sdk" }
           "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
       - name: Build dictation engine
         run: pnpm native:build
