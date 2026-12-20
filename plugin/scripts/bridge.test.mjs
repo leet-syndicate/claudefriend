@@ -190,8 +190,8 @@ test("every GIF in assets/Anims is reachable, and every referenced GIF exists", 
   const referenced = new Set(src.match(/\b[a-z_]+\/(?:other_idle\/)?[a-z_0-9]+\.gif\b/g));
   const onDisk = fs
     .readdirSync(ANIMS, { recursive: true })
-    .filter((f) => f.endsWith(".gif"))
-    .map((f) => f.replaceAll("\\", "/"));
+    .filter((f) => f.replaceAll("\\", "/").endsWith("/full.gif"))
+    .map((f) => f.replaceAll("\\", "/").replace(/\/full\.gif$/, ".gif"));
   for (const f of referenced)
     assert.ok(onDisk.includes(f), `referenced but missing: ${f}`);
   const unsupported = onDisk.filter((f) => !referenced.has(f));

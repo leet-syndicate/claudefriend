@@ -14,10 +14,14 @@ export interface DictationSettings {
   readonly autoStop: boolean;
   /** Whole-phrase commands such as "open settings" run instead of being typed. */
   readonly voiceCommands: boolean;
+  /** Also "open Discord" / "close VS Code"; needs voiceCommands. */
+  readonly appCommands: boolean;
   /** Input device name; null means the system default. */
   readonly microphone: string | null;
   readonly hotkey: string;
   readonly aiCleanup: boolean;
+  /** Spoken word that starts listening (stops by itself); empty = off. */
+  readonly buzzword: string;
 }
 
 export interface Settings {

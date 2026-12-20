@@ -19,8 +19,20 @@ jobs:
           node-version: 22
       - run: npm install -g pnpm@12.30.1
       - run: pnpm install --frozen-lockfile
+      # Without the Vulkan SDK (glslc) the engine builds CPU-only and the GPU option never works.
+      - name: Install Vulkan SDK
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-sdk.exe" -OutFile vulkan-sdk.exe
+          .\vulkan-sdk.exe --accept-licenses --default-answer --confirm-command install com.lunarg.vulkan.core com.lunarg.vulkan.glslc
+          if ($LASTEXITCODE -ne 0) { throw "Vulkan SDK install failed" }
+          $sdk = (Get-ChildItem C:\VulkanSDK | Sort-Object Name -Descending | Select-Object -First 1).FullName
+          "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
       - name: Build dictation engine
         run: pnpm native:build
+      - name: Check the GPU backend was built
+        shell: pwsh
+        run: if (-not (Test-Path native/b/Release/ggml-vulkan.dll)) { throw "ggml-vulkan.dll missing: the engine was built CPU-only" }
       - name: Build and sign
         run: pnpm tauri build
         env:

@@ -8,7 +8,7 @@ import { COLLAPSED, EXPANDED, TRANSITION_MS } from "./sizes";
 import { useIsland } from "./useIsland";
 
 export function Island() {
-  const { expanded, idleGif, toggle } = useIsland();
+  const { expanded, frame, toggle } = useIsland();
   const usage = useClaudeUsage(expanded);
   const dictation = useDictationState();
   const size = expanded ? EXPANDED : COLLAPSED;
@@ -41,7 +41,7 @@ export function Island() {
             style={{ width: EXPANDED.width, height: EXPANDED.height }}
             className={`absolute top-0 left-1/2 -translate-x-1/2 transition-opacity duration-200 ${expanded ? "opacity-100 delay-100" : "opacity-0"}`}
           >
-            <Expanded idleGif={idleGif} usage={usage} dictation={dictation} />
+            <Expanded frame={frame} usage={usage} dictation={dictation} />
           </div>
         </button>
         <SettingsButton visible={expanded} />

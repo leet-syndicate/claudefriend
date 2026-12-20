@@ -268,8 +268,8 @@ for (const s of scenarios.filter((s) => !only.length || only.includes(s.name))) 
 
 const all = fs
   .readdirSync(animsDir, { recursive: true })
-  .filter((f) => f.endsWith(".gif"))
-  .map((f) => f.replaceAll("\\", "/"));
+  .filter((f) => f.replaceAll("\\", "/").endsWith("/full.gif"))
+  .map((f) => f.replaceAll("\\", "/").replace(/\/full\.gif$/, ".gif"));
 const verified = all.filter((a) => seen.has(a));
 const seenFile = path.join(root, "plugin/scripts/.e2e-seen.json");
 const prev = fs.existsSync(seenFile) ? JSON.parse(fs.readFileSync(seenFile, "utf8")) : {};

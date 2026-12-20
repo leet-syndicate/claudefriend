@@ -3,7 +3,7 @@
 
 // Line protocol on stdout, tab-separated, UTF-8:
 //   state<TAB>listening|transcribing|idle     error<TAB>message
-//   command<TAB>open_settings|close_settings|expand|collapse
+//   command<TAB>open_settings|close_settings|expand|collapse|open_app<TAB>name|close_app<TAB>name
 //   ack<TAB>enable<TAB>ok|error<TAB>message   device<TAB>name  (--list-devices)
 namespace proto {
 void send(const std::string& line);  // thread-safe

@@ -66,11 +66,15 @@ pub struct DictationSettings {
     pub auto_stop: bool,
     /// Whole-phrase commands such as "open settings" run instead of being typed.
     pub voice_commands: bool,
+    /// Also "open Discord" / "close VS Code"; needs `voice_commands`.
+    pub app_commands: bool,
     /// Input device name; `None` means the system default.
     pub microphone: Option<String>,
     /// e.g. `Ctrl+Shift+D`; the engine validates it and reports if another app owns it.
     pub hotkey: String,
     pub ai_cleanup: bool,
+    /// Say this word to start listening (toggle-style, stops by itself); empty = off.
+    pub buzzword: String,
 }
 
 impl Default for DictationSettings {
@@ -83,9 +87,11 @@ impl Default for DictationSettings {
             compute: Compute::default(),
             auto_stop: false,
             voice_commands: false,
+            app_commands: false,
             microphone: None,
             hotkey: "Ctrl+Shift+D".into(),
             ai_cleanup: false,
+            buzzword: String::new(),
         }
     }
 }

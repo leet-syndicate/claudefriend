@@ -1,5 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
+import { BuzzwordInput } from "./BuzzwordInput";
 import { Dropdown } from "./Dropdown";
 import { GpuTip } from "./GpuTip";
 import { HotkeyRecorder } from "./HotkeyRecorder";
@@ -79,6 +80,17 @@ export function SettingsWindow() {
                 />
               </SettingRow>
             </Dropdown>
+            <SettingRow
+              title="Buzzword"
+              description="Say it to start listening, in any mode; it stops by itself when you finish. Keeps the microphone and speech model busy. Whisper may spell some names oddly."
+            >
+              <BuzzwordInput
+                key={d.buzzword}
+                value={d.buzzword}
+                disabled={off}
+                onChange={(buzzword) => updateDictation({ buzzword })}
+              />
+            </SettingRow>
             <SettingRow title="Microphone" description="Which input to listen to.">
               <MicrophoneSelect
                 value={d.microphone}
@@ -127,6 +139,19 @@ export function SettingsWindow() {
                 onChange={(voiceCommands) => updateDictation({ voiceCommands })}
               />
             </SettingRow>
+            <Dropdown open={d.voiceCommands}>
+              <SettingRow
+                title="App commands"
+                description='Say "open Discord" or "close VS Code". Any short phrase starting with open, close, start or quit is run instead of typed. Close ends the app immediately.'
+              >
+                <Toggle
+                  label="App commands"
+                  checked={d.appCommands}
+                  disabled={off}
+                  onChange={(appCommands) => updateDictation({ appCommands })}
+                />
+              </SettingRow>
+            </Dropdown>
             <SettingRow
               title="Processing"
               description={

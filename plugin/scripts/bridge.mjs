@@ -282,7 +282,7 @@ export function fromHook(i, state, now = Date.now()) {
 function ambient(agents, busy) {
   if (agents > 1) return "agents/agents_running.gif";
   if (agents === 1) return "agents/agent_run.gif";
-  return busy ? "idle/idle_look.gif" : null; // no local "thinking" GIF yet
+  return busy ? "working/thinking.gif" : null;
 }
 
 function readState(file) {

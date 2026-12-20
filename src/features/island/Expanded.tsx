@@ -1,20 +1,22 @@
+import type { Frame } from "../animations/animator";
 import { UsageBars } from "../claude-usage/UsageBars";
 import type { UsageState } from "../claude-usage/types";
 import { DictationIndicator } from "../dictation/DictationIndicator";
 import type { DictationState } from "../dictation/types";
 
 interface ExpandedProps {
-  idleGif: string | undefined;
+  frame: Frame | undefined;
   usage: UsageState;
   dictation: DictationState;
 }
 
-export function Expanded({ idleGif, usage, dictation }: ExpandedProps) {
+export function Expanded({ frame, usage, dictation }: ExpandedProps) {
   return (
     <div className="relative flex h-full items-center px-3">
-      {idleGif && (
+      {frame && (
         <img
-          src={idleGif}
+          key={frame.key}
+          src={frame.src}
           alt=""
           draggable={false}
           className="size-36 shrink-0 object-contain"

@@ -18,6 +18,7 @@ pub fn run() {
         .manage(UpdateState::default())
         .invoke_handler(tauri::generate_handler![
             commands::set_island_hit_area,
+            commands::activity::get_activity,
             commands::usage::get_claude_usage,
             commands::settings::get_settings,
             commands::settings::set_settings,

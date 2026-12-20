@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { setIslandHitArea } from "../../lib/island-window";
 import { useMediaPlaying } from "../media/useMediaPlaying";
-import { pickIdleGif } from "../animations/idle";
+import { useAnimation } from "../animations/useAnimation";
 import { useVoiceCommands } from "../dictation/useVoiceCommands";
 import type { IslandSize } from "../../lib/island-window";
 import { COLLAPSED, EXPANDED, TRANSITION_MS, windowSize } from "./sizes";
@@ -19,8 +19,8 @@ function reportHitArea(pill: IslandSize) {
  */
 export function useIsland() {
   const [expanded, setExpanded] = useState(false);
-  const [idleGif, setIdleGif] = useState<string>();
   const mediaPlaying = useMediaPlaying();
+  const frame = useAnimation(expanded, mediaPlaying);
   const timer = useRef<number>(undefined);
   const isOpen = useRef(false); // mirrors `expanded` so actions never go stale
 
@@ -34,9 +34,8 @@ export function useIsland() {
     isOpen.current = true;
     window.clearTimeout(timer.current);
     reportHitArea(EXPANDED);
-    setIdleGif((previous) => pickIdleGif(previous, mediaPlaying.current));
     setExpanded(true);
-  }, [mediaPlaying]);
+  }, []);
 
   const close = useCallback(() => {
     if (!isOpen.current) return;
@@ -48,5 +47,5 @@ export function useIsland() {
   const toggle = useCallback(() => (isOpen.current ? close() : open()), [open, close]);
   useVoiceCommands({ expand: open, collapse: close });
 
-  return { expanded, idleGif, toggle };
+  return { expanded, frame, toggle };
 }

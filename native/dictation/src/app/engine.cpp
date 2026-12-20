@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <cwctype>
 #include <iostream>
 #include <thread>
 
@@ -9,6 +10,7 @@
 #include "audio/devices.hpp"
 #include "core/protocol.hpp"
 #include "core/system.hpp"
+#include "core/text.hpp"
 #include "input/typer.hpp"
 
 namespace {
@@ -19,9 +21,19 @@ constexpr int kHotkeyId = 1;
 constexpr UINT kTickMs = 20;  // drains the microphone and watches for key release
 constexpr size_t kMinSamples = kSampleRate * 3 / 10;  // shorter = accidental tap
 constexpr unsigned long long kMinFreeMb = 700;        // small-q5_1 needs roughly 500 MB
+constexpr double kWakePauseSeconds = 0.6;  // quiet this long after speech: was that the buzzword?
+constexpr double kWakeIdleSeconds = 20.0;  // restart the idle recording now and then so it never grows
+constexpr size_t kWakeMaxSamples = kSampleRate * 6;  // longer than a buzzword phrase: just talking
 constexpr auto kMaxListening = std::chrono::seconds(120);
 
 bool down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+
+std::wstring letters(const std::string& utf8) {
+    std::wstring out;
+    for (wchar_t c : to_wide(utf8))
+        if (iswalnum(c)) out += wchar_t(towlower(c));
+    return out;
+}
 
 }  // namespace
 
@@ -76,8 +88,10 @@ void Engine::set_enabled(bool enable) {
         release_hotkey();
         registered_ = false;
     }
+    wake_recorder_.reset();  // the microphone or buzzword may have changed
     if (!enable) return;
     proto::send("ack\tenable\tok");
+    update_wake();
     if (recorder_) return;  // mid-session: the model reloads lazily if the compute setting changed
 
     // After the ack so Settings answers instantly; a hotkey press meanwhile just queues.
@@ -117,13 +131,70 @@ void Engine::on_tick() {
         if (hold_mode() && recorder_) finish();
     }
     if (recorder_ && std::chrono::steady_clock::now() - started_ > kMaxListening) finish();
-    if (timer_ && !held_ && !recorder_) {
+    if (!recorder_) {
+        if (wake_recorder_) wake_tick();
+        update_wake();
+    }
+    if (timer_ && !held_ && !recorder_ && !wake_recorder_) {
         KillTimer(nullptr, timer_);
         timer_ = 0;
     }
 }
 
-void Engine::begin() {
+// Idle listening for the buzzword; only runs while dictation is on and a buzzword is set.
+void Engine::update_wake() {
+    std::string mic;
+    bool want;
+    {
+        std::lock_guard guard(lock_);
+        mic = microphone_;
+        want = registered_ && !buzzword_.empty();
+    }
+    if (!want || recorder_) return void(wake_recorder_.reset());
+    if (wake_recorder_) return;
+    auto recorder = std::make_unique<Recorder>();
+    std::string error;
+    if (!recorder->start(find_device(mic), error)) return proto::error(error);
+    wake_recorder_ = std::move(recorder);
+    wake_endpointer_ = Endpointer();
+    ensure_timer();
+}
+
+void Engine::wake_tick() {
+    wake_recorder_->poll();
+    const std::vector<float>& audio = wake_recorder_->samples();
+    wake_endpointer_.update(audio);
+    double quiet = wake_endpointer_.silence_seconds();
+    if (wake_endpointer_.heard_speech() && quiet >= kWakePauseSeconds) {
+        hear_wake();
+    } else if ((!wake_endpointer_.heard_speech() && quiet > kWakeIdleSeconds) || audio.size() > kWakeMaxSamples) {
+        wake_recorder_.reset();  // update_wake starts a fresh one
+    }
+}
+
+// An utterance ended: if it starts with the buzzword, listen like toggle mode with auto-stop.
+void Engine::hear_wake() {
+    std::vector<float> samples = wake_recorder_->stop();
+    wake_recorder_.reset();
+    std::string model, buzzword, text, error;
+    TranscribeOptions options;
+    {
+        std::lock_guard guard(lock_);
+        model = model_path_;
+        options = options_;
+        buzzword = buzzword_;
+    }
+    options.translate = false;  // the buzzword is matched in the spoken language
+    if (samples.size() < kMinSamples || sys::free_memory_mb() < kMinFreeMb) return;
+    sys::Budget budget = sys::plan_transcription();
+    {
+        sys::PriorityScope scope(true);
+        if (!transcriber_.run(model, samples, budget.threads, options, text, error)) return;
+    }
+    if (letters(text).rfind(letters(buzzword), 0) == 0) begin(true);
+}
+
+void Engine::begin(bool wake) {
     std::string mic, model, error;
     TranscribeOptions options;
     bool automatic;
@@ -132,8 +203,9 @@ void Engine::begin() {
         mic = microphone_;
         model = model_path_;
         options = options_;
-        automatic = auto_stop_enabled_ && !hold_mode_;  // hold mode already ends when you let go
+        automatic = wake || (auto_stop_enabled_ && !hold_mode_);  // hold mode already ends when you let go; a buzzword has no key to release
     }
+    wake_recorder_.reset();  // one microphone user at a time
     auto recorder = std::make_unique<Recorder>();
     if (!recorder->start(find_device(mic), error)) return proto::error(error);
     recorder_ = std::move(recorder);
@@ -153,6 +225,7 @@ void Engine::cancel() {
     held_ = false;
     auto_session_ = false;
     auto_stop_.wait();
+    wake_recorder_.reset();
     if (recorder_) {
         stop_recording();
         proto::state("idle");
@@ -198,12 +271,13 @@ void Engine::process(const std::vector<float>& samples) {
 }
 
 void Engine::deliver(const std::string& text) {
-    bool commands;
+    bool commands, apps;
     {
         std::lock_guard guard(lock_);
         commands = commands_enabled_;
+        apps = app_commands_enabled_;
     }
-    if (auto command = commands && !text.empty() ? match_command(text) : std::nullopt) {
+    if (auto command = commands && !text.empty() ? match_command(text, apps) : std::nullopt) {
         proto::command(*command);  // the app runs it; nothing is typed
     } else if (!text.empty()) {
         wait_for_modifiers_released();
@@ -247,6 +321,10 @@ void Engine::read_commands() {
                 commands_enabled_ = arg == "1";
             } else if (command == "autostop") {
                 auto_stop_enabled_ = arg == "1";
+            } else if (command == "appcommands") {
+                app_commands_enabled_ = arg == "1";
+            } else if (command == "buzzword") {
+                buzzword_ = arg;
             }
         }
     }

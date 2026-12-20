@@ -1,0 +1,1612 @@
+{
+  "agents/agents_running": {
+    "enter": 1200,
+    "exit": 1300,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4800
+      },
+      {
+        "file": "loop-2",
+        "ms": 4800
+      },
+      {
+        "file": "loop-3",
+        "ms": 4800
+      },
+      {
+        "file": "loop-4",
+        "ms": 4800
+      },
+      {
+        "file": "loop-5",
+        "ms": 4800
+      },
+      {
+        "file": "loop-6",
+        "ms": 4800
+      },
+      {
+        "file": "loop-7",
+        "ms": 4800
+      }
+    ]
+  },
+  "agents/agent_backgroundtask": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4500
+      },
+      {
+        "file": "loop-2",
+        "ms": 4100
+      }
+    ]
+  },
+  "agents/agent_handoff": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 9600
+      }
+    ]
+  },
+  "agents/agent_report": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5700
+      },
+      {
+        "file": "loop-2",
+        "ms": 9000
+      }
+    ]
+  },
+  "agents/agent_run": {
+    "enter": 1000,
+    "exit": 1000,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2400
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      },
+      {
+        "file": "loop-3",
+        "ms": 4000
+      },
+      {
+        "file": "loop-4",
+        "ms": 4000
+      }
+    ]
+  },
+  "agents/agent_spawn": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4000
+      },
+      {
+        "file": "loop-2",
+        "ms": 5100
+      }
+    ]
+  },
+  "agents/agent_teammateidle": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3100
+      },
+      {
+        "file": "loop-2",
+        "ms": 3100
+      }
+    ]
+  },
+  "build/build": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4800
+      },
+      {
+        "file": "loop-2",
+        "ms": 4800
+      }
+    ]
+  },
+  "build/container": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4800
+      },
+      {
+        "file": "loop-2",
+        "ms": 4800
+      }
+    ]
+  },
+  "build/deploy": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4400
+      },
+      {
+        "file": "loop-2",
+        "ms": 4200
+      }
+    ]
+  },
+  "context/compacting": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5300
+      },
+      {
+        "file": "loop-2",
+        "ms": 5400
+      },
+      {
+        "file": "loop-3",
+        "ms": 5900
+      },
+      {
+        "file": "loop-4",
+        "ms": 6100
+      }
+    ]
+  },
+  "context/context_autocompact": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 6000
+      },
+      {
+        "file": "loop-2",
+        "ms": 7200
+      }
+    ]
+  },
+  "context/context_empty": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3900
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      }
+    ]
+  },
+  "context/context_full": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4900
+      },
+      {
+        "file": "loop-2",
+        "ms": 4400
+      }
+    ]
+  },
+  "context/context_half": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3900
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      }
+    ]
+  },
+  "context/context_quarter": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3900
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      }
+    ]
+  },
+  "context/context_threequarters": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3900
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      }
+    ]
+  },
+  "dev_work/api_request": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      },
+      {
+        "file": "loop-2",
+        "ms": 3300
+      },
+      {
+        "file": "loop-3",
+        "ms": 3300
+      }
+    ]
+  },
+  "dev_work/benchmark": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4200
+      },
+      {
+        "file": "loop-2",
+        "ms": 2600
+      }
+    ]
+  },
+  "dev_work/debug": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3900
+      },
+      {
+        "file": "loop-2",
+        "ms": 3000
+      }
+    ]
+  },
+  "dev_work/lint": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2500
+      },
+      {
+        "file": "loop-2",
+        "ms": 2800
+      }
+    ]
+  },
+  "dev_work/merge_conflict": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2900
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "dev_work/security": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3300
+      },
+      {
+        "file": "loop-2",
+        "ms": 2500
+      }
+    ]
+  },
+  "docs/docs_read": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4300
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "docs/memory_write": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3900
+      },
+      {
+        "file": "loop-2",
+        "ms": 2800
+      }
+    ]
+  },
+  "effort/effort_high": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3500
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "effort/effort_low": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3500
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "effort/effort_max": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3500
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "effort/effort_medium": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3500
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "effort/effort_xhigh": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3500
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "git/git_commit": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3700
+      },
+      {
+        "file": "loop-2",
+        "ms": 3800
+      }
+    ]
+  },
+  "git/git_dig": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5600
+      },
+      {
+        "file": "loop-2",
+        "ms": 4900
+      },
+      {
+        "file": "loop-3",
+        "ms": 4000
+      },
+      {
+        "file": "loop-4",
+        "ms": 4300
+      }
+    ]
+  },
+  "git/git_pr": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4100
+      },
+      {
+        "file": "loop-2",
+        "ms": 4500
+      }
+    ]
+  },
+  "git/git_push": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4200
+      },
+      {
+        "file": "loop-2",
+        "ms": 3400
+      }
+    ]
+  },
+  "idle/idle": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5000
+      },
+      {
+        "file": "loop-2",
+        "ms": 5000
+      },
+      {
+        "file": "loop-3",
+        "ms": 5000
+      },
+      {
+        "file": "loop-4",
+        "ms": 5000
+      }
+    ]
+  },
+  "idle/idle_book": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4700
+      },
+      {
+        "file": "loop-2",
+        "ms": 2800
+      },
+      {
+        "file": "loop-3",
+        "ms": 3300
+      }
+    ]
+  },
+  "idle/idle_chat": {
+    "enter": 1400,
+    "exit": 1600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 8000
+      }
+    ]
+  },
+  "idle/idle_coffee": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      },
+      {
+        "file": "loop-2",
+        "ms": 2900
+      },
+      {
+        "file": "loop-3",
+        "ms": 3400
+      }
+    ]
+  },
+  "idle/idle_fall": {
+    "enter": 700,
+    "exit": 1100,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4000
+      }
+    ]
+  },
+  "idle/idle_heart": {
+    "enter": 1000,
+    "exit": 1000,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      }
+    ]
+  },
+  "idle/idle_juggle": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2400
+      },
+      {
+        "file": "loop-2",
+        "ms": 4800
+      },
+      {
+        "file": "loop-3",
+        "ms": 4800
+      },
+      {
+        "file": "loop-4",
+        "ms": 4800
+      }
+    ]
+  },
+  "idle/idle_look": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2600
+      }
+    ]
+  },
+  "idle/idle_sleep": {
+    "enter": 3600,
+    "exit": 1200,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3600
+      }
+    ]
+  },
+  "idle/idle_swag": {
+    "enter": 2100,
+    "exit": 2100,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      }
+    ]
+  },
+  "idle/idle_walk": {
+    "enter": 800,
+    "exit": 800,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 8000
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      },
+      {
+        "file": "loop-3",
+        "ms": 8000
+      },
+      {
+        "file": "loop-4",
+        "ms": 8000
+      },
+      {
+        "file": "loop-5",
+        "ms": 8000
+      },
+      {
+        "file": "loop-6",
+        "ms": 8000
+      },
+      {
+        "file": "loop-7",
+        "ms": 8000
+      },
+      {
+        "file": "loop-8",
+        "ms": 8000
+      },
+      {
+        "file": "loop-9",
+        "ms": 8000
+      },
+      {
+        "file": "loop-10",
+        "ms": 8000
+      }
+    ]
+  },
+  "idle/idle_yawn": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 1200
+      }
+    ]
+  },
+  "limits/limit_5h": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4600
+      },
+      {
+        "file": "loop-2",
+        "ms": 4300
+      }
+    ]
+  },
+  "limits/limit_7d": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3700
+      },
+      {
+        "file": "loop-2",
+        "ms": 3600
+      }
+    ]
+  },
+  "limits/limit_api_cost": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 7000
+      },
+      {
+        "file": "loop-2",
+        "ms": 5500
+      }
+    ]
+  },
+  "misc/hello": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2500
+      },
+      {
+        "file": "loop-2",
+        "ms": 2200
+      }
+    ]
+  },
+  "misc/night_owl": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3600
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      }
+    ]
+  },
+  "modes/mode_auto": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 6000
+      },
+      {
+        "file": "loop-2",
+        "ms": 7200
+      }
+    ]
+  },
+  "modes/mode_default": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5900
+      },
+      {
+        "file": "loop-2",
+        "ms": 6800
+      }
+    ]
+  },
+  "modes/mode_edit": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5000
+      },
+      {
+        "file": "loop-2",
+        "ms": 3400
+      }
+    ]
+  },
+  "modes/mode_fast": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3500
+      },
+      {
+        "file": "loop-2",
+        "ms": 3800
+      }
+    ]
+  },
+  "modes/mode_plan": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4600
+      },
+      {
+        "file": "loop-2",
+        "ms": 3700
+      }
+    ]
+  },
+  "modes/mode_switch": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4800
+      },
+      {
+        "file": "loop-2",
+        "ms": 3800
+      }
+    ]
+  },
+  "multimodal/excel": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3700
+      },
+      {
+        "file": "loop-2",
+        "ms": 3000
+      }
+    ]
+  },
+  "multimodal/paste_image": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2700
+      },
+      {
+        "file": "loop-2",
+        "ms": 3000
+      }
+    ]
+  },
+  "multimodal/pdf": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4800
+      },
+      {
+        "file": "loop-2",
+        "ms": 3900
+      }
+    ]
+  },
+  "multimodal/powerpoint": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3600
+      },
+      {
+        "file": "loop-2",
+        "ms": 3900
+      }
+    ]
+  },
+  "multimodal/screenshot": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4500
+      },
+      {
+        "file": "loop-2",
+        "ms": 4300
+      }
+    ]
+  },
+  "multimodal/voice_input": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4400
+      },
+      {
+        "file": "loop-2",
+        "ms": 5200
+      }
+    ]
+  },
+  "problems/offline": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4400
+      },
+      {
+        "file": "loop-2",
+        "ms": 4400
+      }
+    ]
+  },
+  "problems/stop_failure": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4300
+      },
+      {
+        "file": "loop-2",
+        "ms": 4600
+      }
+    ]
+  },
+  "problems/tool_failure": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4600
+      },
+      {
+        "file": "loop-2",
+        "ms": 5100
+      }
+    ]
+  },
+  "session/clear": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3900
+      },
+      {
+        "file": "loop-2",
+        "ms": 3900
+      }
+    ]
+  },
+  "session/cwd": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2900
+      },
+      {
+        "file": "loop-2",
+        "ms": 3500
+      }
+    ]
+  },
+  "session/done": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3600
+      },
+      {
+        "file": "loop-2",
+        "ms": 3900
+      }
+    ]
+  },
+  "session/interrupt": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4300
+      }
+    ]
+  },
+  "session/login": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "session/prompt": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4700
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "session/resume": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3800
+      },
+      {
+        "file": "loop-2",
+        "ms": 3300
+      }
+    ]
+  },
+  "session/session_end": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      },
+      {
+        "file": "loop-2",
+        "ms": 3800
+      }
+    ]
+  },
+  "session/session_start": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4400
+      },
+      {
+        "file": "loop-2",
+        "ms": 5300
+      }
+    ]
+  },
+  "session/update_available": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3300
+      },
+      {
+        "file": "loop-2",
+        "ms": 4100
+      }
+    ]
+  },
+  "special/celebrate": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3700
+      },
+      {
+        "file": "loop-2",
+        "ms": 3600
+      },
+      {
+        "file": "loop-3",
+        "ms": 4500
+      }
+    ]
+  },
+  "special/friday_deploy": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3800
+      },
+      {
+        "file": "loop-2",
+        "ms": 4100
+      }
+    ]
+  },
+  "tools/bash": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4000
+      },
+      {
+        "file": "loop-2",
+        "ms": 5000
+      },
+      {
+        "file": "loop-3",
+        "ms": 5200
+      },
+      {
+        "file": "loop-4",
+        "ms": 4900
+      },
+      {
+        "file": "loop-5",
+        "ms": 5400
+      },
+      {
+        "file": "loop-6",
+        "ms": 4200
+      },
+      {
+        "file": "loop-7",
+        "ms": 4200
+      },
+      {
+        "file": "loop-8",
+        "ms": 4300
+      },
+      {
+        "file": "loop-9",
+        "ms": 5900
+      },
+      {
+        "file": "loop-10",
+        "ms": 4800
+      },
+      {
+        "file": "loop-11",
+        "ms": 5200
+      },
+      {
+        "file": "loop-12",
+        "ms": 5400
+      }
+    ]
+  },
+  "tools/scheduled_task": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5300
+      },
+      {
+        "file": "loop-2",
+        "ms": 5500
+      }
+    ]
+  },
+  "tools/search": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4800
+      },
+      {
+        "file": "loop-2",
+        "ms": 4800
+      },
+      {
+        "file": "loop-3",
+        "ms": 4800
+      },
+      {
+        "file": "loop-4",
+        "ms": 4800
+      }
+    ]
+  },
+  "tools/skills": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3900
+      },
+      {
+        "file": "loop-2",
+        "ms": 3900
+      }
+    ]
+  },
+  "tools/tools": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 6000
+      },
+      {
+        "file": "loop-2",
+        "ms": 7800
+      }
+    ]
+  },
+  "tools/web_fetch": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5300
+      },
+      {
+        "file": "loop-2",
+        "ms": 6100
+      }
+    ]
+  },
+  "weather/cloudy": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4000
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      }
+    ]
+  },
+  "weather/hurricane": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "weather/partly_cloudy": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4800
+      },
+      {
+        "file": "loop-2",
+        "ms": 4800
+      }
+    ]
+  },
+  "weather/rain": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "weather/snow": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3200
+      },
+      {
+        "file": "loop-2",
+        "ms": 3200
+      }
+    ]
+  },
+  "weather/sunny": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3600
+      },
+      {
+        "file": "loop-2",
+        "ms": 3600
+      }
+    ]
+  },
+  "weather/thunder": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4000
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      }
+    ]
+  },
+  "working/ask": {
+    "enter": 700,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2400
+      },
+      {
+        "file": "loop-2",
+        "ms": 3000
+      },
+      {
+        "file": "loop-3",
+        "ms": 3200
+      },
+      {
+        "file": "loop-4",
+        "ms": 3400
+      }
+    ]
+  },
+  "working/permission": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 3700
+      },
+      {
+        "file": "loop-2",
+        "ms": 3800
+      }
+    ]
+  },
+  "working/reading": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4000
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      },
+      {
+        "file": "loop-3",
+        "ms": 4000
+      },
+      {
+        "file": "loop-4",
+        "ms": 4000
+      },
+      {
+        "file": "loop-5",
+        "ms": 4000
+      },
+      {
+        "file": "loop-6",
+        "ms": 4000
+      }
+    ]
+  },
+  "working/testing": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 4200
+      },
+      {
+        "file": "loop-2",
+        "ms": 5600
+      }
+    ]
+  },
+  "working/thinking": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5500
+      },
+      {
+        "file": "loop-2",
+        "ms": 4000
+      },
+      {
+        "file": "loop-3",
+        "ms": 3700
+      },
+      {
+        "file": "loop-4",
+        "ms": 5000
+      },
+      {
+        "file": "loop-5",
+        "ms": 5000
+      },
+      {
+        "file": "loop-6",
+        "ms": 5000
+      }
+    ]
+  },
+  "working/todo_list": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5800
+      },
+      {
+        "file": "loop-2",
+        "ms": 4800
+      }
+    ]
+  },
+  "working/writing": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 5200
+      },
+      {
+        "file": "loop-2",
+        "ms": 5000
+      },
+      {
+        "file": "loop-3",
+        "ms": 5400
+      },
+      {
+        "file": "loop-4",
+        "ms": 4800
+      },
+      {
+        "file": "loop-5",
+        "ms": 5700
+      },
+      {
+        "file": "loop-6",
+        "ms": 4900
+      },
+      {
+        "file": "loop-7",
+        "ms": 4900
+      },
+      {
+        "file": "loop-8",
+        "ms": 5100
+      },
+      {
+        "file": "loop-9",
+        "ms": 3500
+      },
+      {
+        "file": "loop-10",
+        "ms": 4200
+      },
+      {
+        "file": "loop-11",
+        "ms": 3200
+      }
+    ]
+  },
+  "idle/other_idle/disco": {
+    "enter": 600,
+    "exit": 600,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2800
+      },
+      {
+        "file": "loop-2",
+        "ms": 2800
+      }
+    ]
+  },
+  "idle/other_idle/dj": {
+    "enter": 700,
+    "exit": 700,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2800
+      },
+      {
+        "file": "loop-2",
+        "ms": 2800
+      }
+    ]
+  },
+  "idle/other_idle/radio": {
+    "enter": 700,
+    "exit": 700,
+    "loops": [
+      {
+        "file": "loop",
+        "ms": 2800
+      },
+      {
+        "file": "loop-2",
+        "ms": 2800
+      }
+    ]
+  }
+}

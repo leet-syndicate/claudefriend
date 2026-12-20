@@ -9,6 +9,7 @@
 #include "input/hotkey.hpp"
 #include "input/modifier_hook.hpp"
 #include "audio/recorder.hpp"
+#include "speech/endpointer.hpp"
 #include "speech/transcriber.hpp"
 
 // Owns the global hotkey and runs record -> transcribe -> type cycles.
@@ -22,7 +23,10 @@ private:
     void set_enabled(bool enable);
     void on_hotkey();
     void on_tick();
-    void begin();
+    void begin(bool wake = false);  // wake: started by the buzzword, always ends by itself
+    void update_wake();
+    void wake_tick();
+    void hear_wake();
     void finish();
     void cancel();
     void process(const std::vector<float>& samples);
@@ -35,14 +39,16 @@ private:
     bool hotkey_down() const;
 
     std::mutex lock_;  // guards the settings below, which the stdin thread writes
-    std::string model_path_, microphone_;
-    bool hold_mode_ = false, commands_enabled_ = false, auto_stop_enabled_ = false;
+    std::string model_path_, microphone_, buzzword_;
+    bool hold_mode_ = false, commands_enabled_ = false, app_commands_enabled_ = false, auto_stop_enabled_ = false;
     TranscribeOptions options_;
 
     Transcriber transcriber_;
     AutoStop auto_stop_{transcriber_};
     bool auto_session_ = false;           // this recording ends by itself when you stop speaking
     std::unique_ptr<Recorder> recorder_;  // non-null while listening
+    std::unique_ptr<Recorder> wake_recorder_;  // non-null while waiting for the buzzword
+    Endpointer wake_endpointer_;
     std::chrono::steady_clock::time_point started_;
     unsigned long loop_thread_ = 0;
     unsigned long long timer_ = 0;  // runs while listening or while the hotkey is held

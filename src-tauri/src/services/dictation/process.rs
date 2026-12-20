@@ -115,7 +115,10 @@ impl Engine {
         self.send(&format!("translate\t{}", u8::from(translate)))?;
         self.send(&format!("compute\t{}", settings.compute.as_str()))?;
         self.send(&format!("commands\t{}", u8::from(settings.voice_commands)))?;
+        self.send(&format!("appcommands\t{}", u8::from(settings.app_commands)))?;
         self.send(&format!("autostop\t{}", u8::from(settings.auto_stop)))?;
+        let buzzword: String = settings.buzzword.chars().filter(|c| !c.is_control()).collect();
+        self.send(&format!("buzzword\t{}", buzzword.trim()))?;
         self.send(&format!("hotkey\t{}", safe_hotkey(&settings.hotkey)))?;
         self.send("enable")?;
         let ack = self

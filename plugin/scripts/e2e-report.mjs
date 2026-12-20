@@ -12,8 +12,8 @@ import { pickAnim, WEATHER } from "./pick.mjs";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const all = fs
   .readdirSync(path.join(dir, "../../assets/Anims"), { recursive: true })
-  .filter((f) => f.endsWith(".gif"))
-  .map((f) => f.replaceAll("\\", "/"));
+  .filter((f) => f.replaceAll("\\", "/").endsWith("/full.gif"))
+  .map((f) => f.replaceAll("\\", "/").replace(/\/full\.gif$/, ".gif"));
 const seenFile = path.join(dir, ".e2e-seen.json");
 const real = new Set(
   Object.keys(

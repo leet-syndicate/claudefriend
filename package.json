@@ -1,7 +1,7 @@
 {
   "name": "claudefriend",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
@@ -34,6 +34,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check",
+    "anims:manifest": "node scripts/anim-manifest.mjs",
+    "dev:claude": "node scripts/dev-claude.mjs",
     "native:build": "node scripts/build-native.mjs",
     "native:model": "node scripts/download-model.mjs"
   },

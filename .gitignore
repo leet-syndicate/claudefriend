@@ -1,12 +1,21 @@
+# Installation artifacts
 node_modules
 dist
 src-tauri/target
 src-tauri/gen
 *.log
 
+# Compiled source
 native/b/
 
+# IDE files
 .idea
+.vscode
 
+# Test artifacts
 plugin/scripts/.last-status-payload.json
 plugin/scripts/.e2e-seen.json
+
+# Temporary files
+storage/
+tmp/
