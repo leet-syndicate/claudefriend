@@ -26,7 +26,7 @@ pnpm native:build   # needs CMake + MSVC Build Tools; fetches whisper.cpp v1.9.6
 pnpm native:model   # downloads the ~190 MB multilingual model (ggml-small-q5_1)
 ```
 
-Default hotkey: `Ctrl+Shift+D`. In Settings, choose Toggle (press to start, press again to stop and type) or Hold (listen while held).
+Default hotkey: `Ctrl+Shift+D`. Click it in Settings to record another: a key combo, or just modifiers (hold two or more, e.g. Ctrl + Shift + Alt, then let go). A modifiers-only hotkey fires as soon as all of them are down; Windows may also use Ctrl+Shift or Alt+Shift to switch keyboard layouts. In Settings, choose Toggle (press to start, press again to stop and type) or Hold (listen while held).
 In Toggle mode, "Stop automatically" ends the recording when you stop speaking. After a pause the local model transcribes what you said and checks whether it sounds finished; if it sounds unfinished (trailing "and", a comma, no full stop) it keeps waiting up to 5 s.
 Speak any language and have it typed in English (Whisper translates only into English), or keep it as spoken.
 

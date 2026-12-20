@@ -7,6 +7,7 @@
 
 #include "app/auto_stop.hpp"
 #include "input/hotkey.hpp"
+#include "input/modifier_hook.hpp"
 #include "audio/recorder.hpp"
 #include "speech/transcriber.hpp"
 
@@ -30,6 +31,8 @@ private:
     bool hold_mode();
     void ensure_timer();
     void drop_stale_hotkeys();
+    void release_hotkey();
+    bool hotkey_down() const;
 
     std::mutex lock_;  // guards the settings below, which the stdin thread writes
     std::string model_path_, microphone_;
@@ -46,6 +49,7 @@ private:
     std::string hotkey_name_ = "Ctrl+Shift+D";  // guarded by lock_
     Hotkey hotkey_ = *parse_hotkey("Ctrl+Shift+D");  // as requested; guarded by lock_
     Hotkey registered_hotkey_{0, 0};
+    ModifierHook modifier_hook_;  // watches a modifiers-only hotkey
     bool registered_ = false;
     bool held_ = false;  // the hotkey's key is physically down
 };

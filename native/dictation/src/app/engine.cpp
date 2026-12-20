@@ -14,6 +14,7 @@
 namespace {
 
 constexpr UINT kEnable = WM_APP + 1, kDisable = WM_APP + 2;
+constexpr UINT kModifierHotkey = WM_APP + 3;  // posted by the modifier hook
 constexpr int kHotkeyId = 1;
 constexpr UINT kTickMs = 20;  // drains the microphone and watches for key release
 constexpr size_t kMinSamples = kSampleRate * 3 / 10;  // shorter = accidental tap
@@ -33,6 +34,19 @@ void Engine::ensure_timer() {
     if (!timer_) timer_ = SetTimer(nullptr, 0, kTickMs, nullptr);
 }
 
+// For a modifiers-only hotkey, "the key is down" means every one of its modifiers is.
+bool Engine::hotkey_down() const {
+    const Hotkey& key = registered_hotkey_;
+    if (key.vk) return down(int(key.vk));
+    return (!(key.modifiers & MOD_CONTROL) || down(VK_CONTROL)) && (!(key.modifiers & MOD_SHIFT) || down(VK_SHIFT)) &&
+           (!(key.modifiers & MOD_ALT) || down(VK_MENU)) && (!(key.modifiers & MOD_WIN) || down(VK_LWIN) || down(VK_RWIN));
+}
+
+void Engine::release_hotkey() {
+    if (registered_hotkey_.vk) UnregisterHotKey(nullptr, kHotkeyId);
+    else modifier_hook_.stop();
+}
+
 void Engine::set_enabled(bool enable) {
     Hotkey wanted;
     std::string name;
@@ -44,21 +58,22 @@ void Engine::set_enabled(bool enable) {
     bool changed = registered_ && (wanted.modifiers != registered_hotkey_.modifiers || wanted.vk != registered_hotkey_.vk);
     if (changed) {  // the user picked a new key combo while dictation was on
         cancel();
-        UnregisterHotKey(nullptr, kHotkeyId);
+        release_hotkey();
         registered_ = false;
     }
     if (enable && !registered_) {
         // No MOD_NOREPEAT: with it Windows delivers held-key repeats to the focused app as
         // typed letters. Without it they become (swallowed) hotkey messages we ignore.
-        registered_ = RegisterHotKey(nullptr, kHotkeyId, wanted.modifiers, wanted.vk);
+        registered_ = wanted.vk ? RegisterHotKey(nullptr, kHotkeyId, wanted.modifiers, wanted.vk)
+                                : modifier_hook_.start(wanted.modifiers, loop_thread_, kModifierHotkey);
         if (!registered_) {
-            proto::send("ack\tenable\terror\t" + name + " is already used by another app");
+            proto::send("ack\tenable\terror\t" + (wanted.vk ? name + " is already used by another app" : "Couldn't watch the keyboard for " + name));
             return;
         }
         registered_hotkey_ = wanted;
     } else if (!enable && registered_) {
         cancel();
-        UnregisterHotKey(nullptr, kHotkeyId);
+        release_hotkey();
         registered_ = false;
     }
     if (!enable) return;
@@ -97,7 +112,7 @@ void Engine::on_tick() {
             else if (action == AutoStop::Action::Cancel) cancel();
         }
     }
-    if (held_ && !down(registered_hotkey_.vk)) {
+    if (held_ && !hotkey_down()) {
         held_ = false;
         if (hold_mode() && recorder_) finish();
     }
@@ -201,6 +216,7 @@ void Engine::deliver(const std::string& text) {
 void Engine::drop_stale_hotkeys() {
     MSG msg;
     while (PeekMessageW(&msg, nullptr, WM_HOTKEY, WM_HOTKEY, PM_REMOVE)) {}
+    while (PeekMessageW(&msg, nullptr, kModifierHotkey, kModifierHotkey, PM_REMOVE)) {}
 }
 
 void Engine::read_commands() {
@@ -244,7 +260,7 @@ int Engine::run() {
     std::thread(&Engine::read_commands, this).detach();
 
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        if (msg.message == WM_HOTKEY) {
+        if (msg.message == WM_HOTKEY || msg.message == kModifierHotkey) {
             on_hotkey();
         } else if (msg.message == WM_TIMER && msg.wParam == timer_) {
             on_tick();

@@ -5,6 +5,7 @@
 #include <sstream>
 
 std::optional<Hotkey> parse_hotkey(const std::string& text) {
+    if (text.empty() || text.back() == '+') return std::nullopt;  // getline would silently drop a trailing '+'
     Hotkey hotkey{0, 0};
     bool function_key = false;
     std::istringstream parts(text);
@@ -27,6 +28,11 @@ std::optional<Hotkey> parse_hotkey(const std::string& text) {
             return std::nullopt;
         }
     }
-    if (!hotkey.vk || (!hotkey.modifiers && !function_key)) return std::nullopt;
+    if (!hotkey.vk) {  // modifiers only: at least two distinct ones
+        int count = 0;
+        for (unsigned flag : {MOD_CONTROL, MOD_SHIFT, MOD_ALT, MOD_WIN}) count += (hotkey.modifiers & flag) != 0;
+        return count >= 2 ? std::optional<Hotkey>(hotkey) : std::nullopt;
+    }
+    if (!hotkey.modifiers && !function_key) return std::nullopt;
     return hotkey;
 }
