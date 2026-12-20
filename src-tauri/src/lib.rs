@@ -41,7 +41,9 @@ pub fn run() {
             spawn_click_through(island.clone(), app.state::<HitArea>().inner().clone());
             island.show()?;
             services::devlog::spawn_watchdog(app.handle().clone());
-            restore_dictation(app.handle());
+            // Off the main thread: starting the engine can wait on a model download.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || restore_dictation(&handle));
             services::updater::spawn_background_check(app.handle().clone());
             Ok(())
         })
@@ -59,7 +61,7 @@ fn restore_dictation(app: &tauri::AppHandle) {
     let result = app.state::<DictationService>().apply(app, &dictation);
     services::devlog::log(
         "startup",
-        format!("restore dictation (enabled={}): {:?} in {} ms (this blocks the main thread)", dictation.enabled, result, started.elapsed().as_millis()),
+        format!("restore dictation (enabled={}): {:?} in {} ms (background thread)", dictation.enabled, result, started.elapsed().as_millis()),
     );
     if let Err(message) = result {
         eprintln!("dictation hotkey unavailable: {message}");
