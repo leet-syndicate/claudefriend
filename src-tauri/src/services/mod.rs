@@ -1,5 +1,6 @@
 pub mod capabilities;
 pub mod credentials;
+pub mod devlog;
 pub mod dictation;
 pub mod media;
 pub mod microphones;

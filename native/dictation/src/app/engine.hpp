@@ -1,5 +1,6 @@
 #pragma once
 #include <chrono>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -27,6 +28,7 @@ private:
     void update_wake();
     void wake_tick();
     void hear_wake();
+    void drop_wake_check();  // waits for a running buzzword check and discards it
     void finish();
     void cancel();
     void process(const std::vector<float>& samples);
@@ -49,6 +51,14 @@ private:
     std::unique_ptr<Recorder> recorder_;  // non-null while listening
     std::unique_ptr<Recorder> wake_recorder_;  // non-null while waiting for the buzzword
     Endpointer wake_endpointer_;
+    std::chrono::steady_clock::time_point wake_retry_;  // the microphone was busy: don't retry before this
+    bool wake_error_sent_ = false;
+    std::chrono::steady_clock::time_point wake_next_check_;
+    bool wake_wanted();
+    void log_health();  // stall detector and a periodic CPU / state line
+    std::chrono::steady_clock::time_point last_tick_{}, last_stats_{};
+    int wake_checks_ = 0, wake_skipped_ = 0;
+    std::future<bool> wake_check_;  // Whisper runs off the message loop: it also serves the keyboard hook
     std::chrono::steady_clock::time_point started_;
     unsigned long loop_thread_ = 0;
     unsigned long long timer_ = 0;  // runs while listening or while the hotkey is held

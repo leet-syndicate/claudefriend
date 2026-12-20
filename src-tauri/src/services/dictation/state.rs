@@ -13,6 +13,7 @@ pub enum DictationState {
 }
 
 pub fn emit(app: &AppHandle, state: DictationState) {
+    crate::services::devlog::count_event();
     if let Err(e) = app.emit(EVENT, state) {
         eprintln!("failed to emit dictation state: {e}");
     }

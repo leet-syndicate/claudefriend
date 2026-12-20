@@ -1,5 +1,6 @@
 use tauri::{AppHandle, State};
 
+use crate::services::devlog;
 use crate::services::dictation::DictationService;
 use crate::services::settings::{self, Settings};
 use crate::windows;
@@ -16,7 +17,23 @@ pub fn set_settings(
     settings: Settings,
 ) -> Result<(), String> {
     // Apply first: if the hotkey can't be registered, nothing is saved and the UI rolls back.
-    dictation.apply(&app, &settings.dictation)?;
+    let started = std::time::Instant::now();
+    let d = &settings.dictation;
+    let result = dictation.apply(&app, d);
+    devlog::log(
+        "settings",
+        format!(
+            "set_settings: enabled={} mode={} hotkey={} buzzword={} appCommands={} -> {} in {} ms",
+            d.enabled,
+            d.mode.as_str(),
+            d.hotkey,
+            !d.buzzword.is_empty(),
+            d.app_commands,
+            result.as_ref().map_or_else(|e| format!("FAILED: {e}"), |()| "ok".into()),
+            started.elapsed().as_millis()
+        ),
+    );
+    result?;
     settings::save(&settings::path(&app)?, &settings)
 }
 

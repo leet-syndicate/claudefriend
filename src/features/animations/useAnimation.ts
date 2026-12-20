@@ -53,7 +53,11 @@ export function useAnimation(
         .then((state) => {
           if (cancelled) return;
           const anim = choose(state, Date.now(), picker, mediaPlaying.current);
-          setWanted(anim.replace(/\.gif$/, ""));
+          const id = anim.replace(/\.gif$/, "");
+          setWanted((previous) => {
+            if (previous !== id) console.debug("[anim] wanted:", previous, "->", id);
+            return id;
+          });
         });
     };
     poll();

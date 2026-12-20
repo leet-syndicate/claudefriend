@@ -32,7 +32,8 @@ jobs:
         run: pnpm native:build
       - name: Check the GPU backend was built
         shell: pwsh
-        run: if (-not (Test-Path native/b/Release/ggml-vulkan.dll)) { throw "ggml-vulkan.dll missing: the engine was built CPU-only" }
+        run: |
+          if (-not (Test-Path native/b/Release/ggml-vulkan.dll)) { throw "ggml-vulkan.dll missing, the engine was built CPU-only" }
       - name: Build and sign
         run: pnpm tauri build
         env:

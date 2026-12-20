@@ -19,6 +19,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::set_island_hit_area,
             commands::activity::get_activity,
+            services::devlog::dev_log,
+            services::devlog::ui_heartbeat,
             commands::usage::get_claude_usage,
             commands::settings::get_settings,
             commands::settings::set_settings,
@@ -38,6 +40,7 @@ pub fn run() {
             windows::island::place_top_center(&island, None)?;
             spawn_click_through(island.clone(), app.state::<HitArea>().inner().clone());
             island.show()?;
+            services::devlog::spawn_watchdog(app.handle().clone());
             restore_dictation(app.handle());
             services::updater::spawn_background_check(app.handle().clone());
             Ok(())
@@ -52,7 +55,13 @@ fn restore_dictation(app: &tauri::AppHandle) {
         return;
     };
     let dictation = settings::load(&path).dictation;
-    if let Err(message) = app.state::<DictationService>().apply(app, &dictation) {
+    let started = std::time::Instant::now();
+    let result = app.state::<DictationService>().apply(app, &dictation);
+    services::devlog::log(
+        "startup",
+        format!("restore dictation (enabled={}): {:?} in {} ms (this blocks the main thread)", dictation.enabled, result, started.elapsed().as_millis()),
+    );
+    if let Err(message) = result {
         eprintln!("dictation hotkey unavailable: {message}");
     }
 }

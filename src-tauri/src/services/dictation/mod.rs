@@ -24,6 +24,7 @@ impl DictationService {
             return Ok(());
         }
         if slot.as_mut().is_some_and(|e| !e.is_alive()) {
+            crate::services::devlog::log("engine", "found dead, will respawn");
             *slot = None;
         }
         if slot.is_none() {

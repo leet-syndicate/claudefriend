@@ -2,12 +2,14 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cwctype>
 #include <iostream>
 #include <thread>
 
 #include "voice/commands.hpp"
 #include "audio/devices.hpp"
+#include "core/log.hpp"
 #include "core/protocol.hpp"
 #include "core/system.hpp"
 #include "core/text.hpp"
@@ -22,8 +24,10 @@ constexpr UINT kTickMs = 20;  // drains the microphone and watches for key relea
 constexpr size_t kMinSamples = kSampleRate * 3 / 10;  // shorter = accidental tap
 constexpr unsigned long long kMinFreeMb = 700;        // small-q5_1 needs roughly 500 MB
 constexpr double kWakePauseSeconds = 0.6;  // quiet this long after speech: was that the buzzword?
-constexpr double kWakeIdleSeconds = 20.0;  // restart the idle recording now and then so it never grows
-constexpr size_t kWakeMaxSamples = kSampleRate * 6;  // longer than a buzzword phrase: just talking
+constexpr double kWakeIdleSeconds = 2.0;  // restart the idle recording often: the pre-speech silence counts toward the limit below
+constexpr size_t kWakeMaxSamples = kSampleRate * 4;  // longer than a buzzword phrase: just talking, not worth a Whisper run
+constexpr auto kWakeCooldown = std::chrono::seconds(3);  // at most one Whisper run per this long, however noisy the room
+constexpr int kWakeThreads = 2;  // a background check must never hog the machine
 constexpr auto kMaxListening = std::chrono::seconds(120);
 
 bool down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
@@ -43,7 +47,29 @@ bool Engine::hold_mode() {
 }
 
 void Engine::ensure_timer() {
-    if (!timer_) timer_ = SetTimer(nullptr, 0, kTickMs, nullptr);
+    if (!timer_) {
+        timer_ = SetTimer(nullptr, 0, kTickMs, nullptr);
+        last_tick_ = {};
+    }
+}
+
+void Engine::log_health() {
+    auto now = std::chrono::steady_clock::now();
+    auto since = [&](auto from) { return std::chrono::duration_cast<std::chrono::milliseconds>(now - from).count(); };
+    if (last_tick_ != std::chrono::steady_clock::time_point{} && since(last_tick_) > 300)
+        log_line("health: message loop was blocked for " + std::to_string(since(last_tick_)) + " ms (hotkey presses wait during this)");
+    last_tick_ = now;
+    if (last_stats_ == std::chrono::steady_clock::time_point{} || since(last_stats_) >= 5000) {
+        last_stats_ = now;
+        FILETIME created, exited, kernel, user;
+        GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user);
+        auto seconds = [](FILETIME t) { return double((unsigned long long)t.dwHighDateTime << 32 | t.dwLowDateTime) / 1e7; };
+        char line[200];
+        snprintf(line, sizeof line, "health: cpu %.1fs total, recording=%d wake_listening=%d wake_check_running=%d checks=%d skipped=%d",
+                 seconds(kernel) + seconds(user), recorder_ != nullptr, wake_recorder_ != nullptr, wake_check_.valid(), wake_checks_,
+                 wake_skipped_);
+        log_line(line);
+    }
 }
 
 // For a modifiers-only hotkey, "the key is down" means every one of its modifiers is.
@@ -88,7 +114,9 @@ void Engine::set_enabled(bool enable) {
         release_hotkey();
         registered_ = false;
     }
+    drop_wake_check();
     wake_recorder_.reset();  // the microphone or buzzword may have changed
+    wake_retry_ = {};
     if (!enable) return;
     proto::send("ack\tenable\tok");
     update_wake();
@@ -107,6 +135,7 @@ void Engine::set_enabled(bool enable) {
 
 void Engine::on_hotkey() {
     if (held_) return;  // auto-repeat of a press we already handled
+    log_line(std::string("hotkey pressed, ") + (recorder_ ? "listening -> stopping" : "starting to listen"));
     held_ = true;
     ensure_timer();
     if (!hold_mode()) {
@@ -118,6 +147,7 @@ void Engine::on_hotkey() {
 }
 
 void Engine::on_tick() {
+    log_health();
     if (recorder_) {
         recorder_->poll();
         if (auto_session_) {
@@ -132,13 +162,22 @@ void Engine::on_tick() {
     }
     if (recorder_ && std::chrono::steady_clock::now() - started_ > kMaxListening) finish();
     if (!recorder_) {
-        if (wake_recorder_) wake_tick();
-        update_wake();
+        if (wake_check_.valid()) {
+            if (wake_check_.wait_for(std::chrono::seconds(0)) == std::future_status::ready && wake_check_.get()) begin(true);
+        } else if (wake_recorder_) {
+            wake_tick();
+        }
+        if (!wake_check_.valid()) update_wake();
     }
-    if (timer_ && !held_ && !recorder_ && !wake_recorder_) {
+    if (timer_ && !held_ && !recorder_ && !wake_recorder_ && !wake_check_.valid() && !wake_wanted()) {
         KillTimer(nullptr, timer_);
         timer_ = 0;
     }
+}
+
+bool Engine::wake_wanted() {
+    std::lock_guard guard(lock_);
+    return registered_ && !buzzword_.empty();
 }
 
 // Idle listening for the buzzword; only runs while dictation is on and a buzzword is set.
@@ -151,11 +190,19 @@ void Engine::update_wake() {
         want = registered_ && !buzzword_.empty();
     }
     if (!want || recorder_) return void(wake_recorder_.reset());
-    if (wake_recorder_) return;
+    if (wake_recorder_ || std::chrono::steady_clock::now() < wake_retry_) return;
     auto recorder = std::make_unique<Recorder>();
     std::string error;
-    if (!recorder->start(find_device(mic), error)) return proto::error(error);
+    if (!recorder->start(find_device(mic), error)) {
+        // Called every tick: retry slowly and tell the app once, or the error flood freezes its UI.
+        wake_retry_ = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        if (!wake_error_sent_) proto::error(error);
+        wake_error_sent_ = true;
+        return;
+    }
+    wake_error_sent_ = false;
     wake_recorder_ = std::move(recorder);
+    log_line("buzzword listener started");
     wake_endpointer_ = Endpointer();
     ensure_timer();
 }
@@ -166,7 +213,12 @@ void Engine::wake_tick() {
     wake_endpointer_.update(audio);
     double quiet = wake_endpointer_.silence_seconds();
     if (wake_endpointer_.heard_speech() && quiet >= kWakePauseSeconds) {
-        hear_wake();
+        if (std::chrono::steady_clock::now() < wake_next_check_) {
+            ++wake_skipped_;  // too soon after the last check: drop it
+            wake_recorder_.reset();
+        } else {
+            hear_wake();
+        }
     } else if ((!wake_endpointer_.heard_speech() && quiet > kWakeIdleSeconds) || audio.size() > kWakeMaxSamples) {
         wake_recorder_.reset();  // update_wake starts a fresh one
     }
@@ -176,7 +228,7 @@ void Engine::wake_tick() {
 void Engine::hear_wake() {
     std::vector<float> samples = wake_recorder_->stop();
     wake_recorder_.reset();
-    std::string model, buzzword, text, error;
+    std::string model, buzzword;
     TranscribeOptions options;
     {
         std::lock_guard guard(lock_);
@@ -187,14 +239,30 @@ void Engine::hear_wake() {
     options.translate = false;  // the buzzword is matched in the spoken language
     if (samples.size() < kMinSamples || sys::free_memory_mb() < kMinFreeMb) return;
     sys::Budget budget = sys::plan_transcription();
-    {
-        sys::PriorityScope scope(true);
-        if (!transcriber_.run(model, samples, budget.threads, options, text, error)) return;
-    }
-    if (letters(text).rfind(letters(buzzword), 0) == 0) begin(true);
+    budget.threads = std::min(budget.threads, kWakeThreads);
+    budget.background = true;
+    wake_next_check_ = std::chrono::steady_clock::now() + kWakeCooldown;
+    ++wake_checks_;
+    // A blocked message loop stalls the keyboard hook, and Windows then drops the hotkey for good.
+    wake_check_ = std::async(std::launch::async, [this, samples = std::move(samples), model, options, buzzword, budget] {
+        std::string text, error;
+        sys::PriorityScope scope(budget.background);
+        auto started = std::chrono::steady_clock::now();
+        if (!transcriber_.run(model, samples, budget.threads, options, text, error)) return false;
+        bool match = letters(text).rfind(letters(buzzword), 0) == 0;
+        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+        log_line("buzzword check: " + std::to_string(samples.size() / (kSampleRate / 10) / 10.0).substr(0, 4) + "s of audio, " +
+                 std::to_string(ms) + " ms, " + (match ? "match" : "no match"));  // never the words themselves
+        return match;
+    });
+}
+
+void Engine::drop_wake_check() {
+    if (wake_check_.valid()) wake_check_.get();
 }
 
 void Engine::begin(bool wake) {
+    log_line(std::string("begin listening") + (wake ? " (buzzword)" : ""));
     std::string mic, model, error;
     TranscribeOptions options;
     bool automatic;
@@ -205,6 +273,7 @@ void Engine::begin(bool wake) {
         options = options_;
         automatic = wake || (auto_stop_enabled_ && !hold_mode_);  // hold mode already ends when you let go; a buzzword has no key to release
     }
+    drop_wake_check();  // the transcriber is single-user
     wake_recorder_.reset();  // one microphone user at a time
     auto recorder = std::make_unique<Recorder>();
     if (!recorder->start(find_device(mic), error)) return proto::error(error);
@@ -225,6 +294,7 @@ void Engine::cancel() {
     held_ = false;
     auto_session_ = false;
     auto_stop_.wait();
+    drop_wake_check();
     wake_recorder_.reset();
     if (recorder_) {
         stop_recording();

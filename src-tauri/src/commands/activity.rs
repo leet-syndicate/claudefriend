@@ -1,5 +1,8 @@
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Mutex;
+
+use crate::services::devlog;
 
 use serde_json::Value;
 
@@ -19,5 +22,17 @@ pub fn get_activity() -> Option<Value> {
         .max_by(|a, b| {
             let at = |v: &Value| v["updatedAt"].as_f64().unwrap_or(0.0);
             at(a).total_cmp(&at(b))
+        })
+        .inspect(|state| {
+            static LAST: Mutex<String> = Mutex::new(String::new());
+            let summary = format!(
+                "activity={} ambient={} busy={}",
+                state["activity"]["anim"], state["ambient"], state["busy"]
+            );
+            let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+            if *last != summary {
+                devlog::log("plugin", &summary);
+                *last = summary;
+            }
         })
 }

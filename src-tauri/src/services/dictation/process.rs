@@ -8,6 +8,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
 use super::state::{emit, DictationState};
+use crate::services::devlog;
 use crate::services::settings::{DictationSettings, OutputLanguage};
 use crate::services::voice_commands;
 
@@ -52,7 +53,7 @@ pub fn command() -> Result<Command, String> {
     let mut cmd = Command::new(exe);
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -82,6 +83,17 @@ impl Engine {
         let mut child = command()?
             .spawn()
             .map_err(|e| format!("Couldn't start dictation: {e}"))?;
+        devlog::log("engine", format!("spawned pid {}", child.id()));
+        if let Some(stderr) = child.stderr.take() {
+            // Always drained (a full pipe would block the engine); printed only when debugging.
+            thread::spawn(move || {
+                for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                    if !line.contains("auto-stop: level") {
+                        devlog::log("engine", line);
+                    }
+                }
+            });
+        }
         let stdin = child.stdin.take().ok_or("Dictation engine has no input")?;
         let stdout = child
             .stdout
@@ -144,6 +156,8 @@ impl Engine {
 
 fn relay_output(stdout: impl std::io::Read, app: &AppHandle, acks: &mpsc::Sender<String>) {
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+        devlog::count_event();
+        devlog::log("engine>", line.replace('\t', " | "));
         match line.split_once('\t') {
             Some(("state", "listening")) => emit(app, DictationState::Listening),
             Some(("state", "transcribing")) => emit(app, DictationState::Transcribing),
@@ -161,6 +175,7 @@ fn relay_output(stdout: impl std::io::Read, app: &AppHandle, acks: &mpsc::Sender
             _ => {}
         }
     }
+    devlog::log("engine", "output closed: the engine process exited");
     emit(app, DictationState::Idle);
 }
 

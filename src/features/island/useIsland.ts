@@ -32,6 +32,7 @@ export function useIsland() {
   const open = useCallback(() => {
     if (isOpen.current) return;
     isOpen.current = true;
+    console.debug("[island] expand");
     window.clearTimeout(timer.current);
     reportHitArea(EXPANDED);
     setExpanded(true);
@@ -40,6 +41,7 @@ export function useIsland() {
   const close = useCallback(() => {
     if (!isOpen.current) return;
     isOpen.current = false;
+    console.debug("[island] collapse");
     setExpanded(false);
     timer.current = window.setTimeout(() => reportHitArea(COLLAPSED), TRANSITION_MS);
   }, []);

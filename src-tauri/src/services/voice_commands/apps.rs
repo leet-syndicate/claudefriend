@@ -24,6 +24,7 @@ pub fn run(kind: &str, spoken: &str) {
 fn alias(name: &str) -> (String, String) {
     match name {
         "vs code" | "vscode" | "visual studio code" | "code" => ("visual studio code".into(), "Code".into()),
+        "chrome" | "google chrome" => ("google chrome".into(), "chrome".into()),
         other => (other.into(), other.replace(' ', "")),
     }
 }
@@ -78,12 +79,16 @@ fn collect(dir: &Path, name: &str, depth: u8, out: &mut Vec<(String, PathBuf)>) 
 }
 
 fn close(process: &str) -> Result<(), String> {
+    // Exact process name only, never ours: a prefix match on a misheard word would kill unrelated apps.
+    if process.len() < 3 || process.eq_ignore_ascii_case("claudefriend") {
+        return Err(format!("refusing to close {process}"));
+    }
     // shortcut: kills the app's processes outright (apps that minimize to the tray would ignore a polite close).
     let mut cmd = Command::new("powershell.exe");
     cmd.args([
         "-NoProfile",
         "-Command",
-        &format!("Get-Process -Name '{process}*' -ErrorAction SilentlyContinue | Stop-Process -Force"),
+        &format!("Get-Process -ErrorAction SilentlyContinue | Where-Object {{ $_.ProcessName -eq '{process}' }} | Stop-Process -Force"),
     ]);
     #[cfg(windows)]
     {

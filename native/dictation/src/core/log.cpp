@@ -35,4 +35,6 @@ void log_line(const std::string& line) {
     char stamp[32];
     snprintf(stamp, sizeof stamp, "%02d:%02d:%02d.%03d ", now.wHour, now.wMinute, now.wSecond, now.wMilliseconds);
     std::ofstream(path, std::ios::app) << stamp << line << "\n";
+    fprintf(stderr, "%s%s\n", stamp, line.c_str());  // the app shows this in its dev terminal
+    fflush(stderr);
 }

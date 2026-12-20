@@ -47,6 +47,7 @@ export function useAnimator(
 
     const play = (file: string, ms: number) => {
       const src = url(current, file);
+      console.debug("[anim] play", current, file, src ? `${ms} ms` : "MISSING FILE");
       if (src) setFrame({ src, key: count++ });
       timer = window.setTimeout(tick, src ? ms : 0);
     };
