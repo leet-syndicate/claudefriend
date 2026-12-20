@@ -41,8 +41,7 @@ export function UpdateSection() {
   };
 
   return (
-    <div className="mt-8 border-t border-white/5 pt-5">
-      <h2 className="text-sm">About</h2>
+    <div>
       <div className="mt-3 flex items-center justify-between gap-4">
         <div className="min-w-0 text-xs text-white/45">
           <div>ClaudeFriend {version && `v${version}`}</div>

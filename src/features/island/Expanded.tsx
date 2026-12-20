@@ -7,10 +7,11 @@ import type { DictationState } from "../dictation/types";
 interface ExpandedProps {
   frame: Frame | undefined;
   usage: UsageState;
+  showUsage: boolean;
   dictation: DictationState;
 }
 
-export function Expanded({ frame, usage, dictation }: ExpandedProps) {
+export function Expanded({ frame, usage, showUsage, dictation }: ExpandedProps) {
   return (
     <div className="relative flex h-full items-center px-3">
       {frame && (
@@ -22,7 +23,7 @@ export function Expanded({ frame, usage, dictation }: ExpandedProps) {
           className="size-36 shrink-0 object-contain"
         />
       )}
-      <UsageBars {...usage} />
+      {showUsage && <UsageBars {...usage} />}
       <div className="absolute bottom-3 left-1/2 flex max-w-48 -translate-x-1/2 items-center gap-2 text-[10px] text-white/50">
         {dictation.state === "error" && (
           <span className="truncate">{dictation.message}</span>

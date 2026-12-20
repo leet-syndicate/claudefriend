@@ -16,7 +16,7 @@ public:
 
     explicit AutoStop(Transcriber& transcriber) : transcriber_(transcriber) {}
 
-    void begin(const std::string& model, const TranscribeOptions& options);
+    void begin(const std::string& model, const TranscribeOptions& options, bool quick = false, double scale = 1.0);  // quick: buzzword sessions, shorter waits
     Action tick(const std::vector<float>& audio);
     // The transcript the decision was based on, if nothing was said after it (saves a second decode).
     std::optional<std::string> take_transcript();
@@ -40,5 +40,7 @@ private:
     bool checked_ = false;                   // a check was started for the current pause
     int generation_ = 0;                     // bumps each time speech resumes
     bool decided_ = false;
+    bool quick_ = false;
+    double scale_ = 1.0;  // the user's auto-stop speed: multiplies every wait
     size_t last_log_ = 0;
 };

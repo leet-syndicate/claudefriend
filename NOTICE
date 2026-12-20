@@ -1,0 +1,7 @@
+ClaudeFriend
+Copyright 2026 the ClaudeFriend contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It bundles or builds on third-party software under their own licenses, including
+Tauri, React, whisper.cpp and the JetBrains Mono Nerd Font.

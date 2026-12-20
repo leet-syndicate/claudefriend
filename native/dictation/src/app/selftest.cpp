@@ -63,7 +63,8 @@ int run_selftest() {
     check(!looks_finished("I wrote the report and."), "utterance: dangling word with a period is unfinished");
     check(!looks_finished("So the idea is,"), "utterance: trailing comma is unfinished");
     check(!looks_finished("Well..."), "utterance: trailing dots are unfinished");
-    check(!looks_finished("I wrote the report"), "utterance: no closing punctuation is unfinished");
+    check(!looks_finished("I wrote the report and then"), "utterance: long, no closing punctuation is unfinished");
+    check(looks_finished("open Chrome"), "utterance: short command without punctuation is finished");
     check(looks_finished(""), "utterance: nothing said is finished");
 
     auto tone = [](std::vector<float>& audio, int ms) {

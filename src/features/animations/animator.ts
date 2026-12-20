@@ -14,6 +14,22 @@ const urls = import.meta.glob<string>(
 );
 const url = (id: string, file: string) => urls[`../../../assets/Anims/${id}/${file}.gif`];
 
+const loaded = new Map<string, HTMLImageElement>(); // held so the decoded GIFs stay in memory
+
+/** Fetches and decodes every piece of an animation ahead of time, so showing it is instant. */
+export function preload(id: string) {
+  const entry = manifest[id];
+  if (!entry) return;
+  for (const piece of ["enter", "exit", ...entry.loops.map((l) => l.file)]) {
+    const src = url(id, piece);
+    if (!src || loaded.has(src)) continue;
+    const image = new Image();
+    image.src = src;
+    image.decode().catch(() => undefined);
+    loaded.set(src, image);
+  }
+}
+
 export interface Frame {
   readonly src: string;
   readonly key: number; // changes on every piece, so even the same file restarts
@@ -62,10 +78,7 @@ export function useAnimator(
           return;
         }
         current = want;
-        for (const piece of ["enter", "exit", ...next.loops.map((l) => l.file)]) {
-          const preload = url(current, piece);
-          if (preload) new Image().src = preload; // no flicker when a piece swaps in
-        }
+        preload(current); // no flicker when a piece swaps in
         phase = "enter";
         return play("enter", next.enter);
       }

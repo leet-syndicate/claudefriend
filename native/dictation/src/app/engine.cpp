@@ -26,7 +26,9 @@ constexpr unsigned long long kMinFreeMb = 700;        // small-q5_1 needs roughl
 constexpr double kWakePauseSeconds = 0.6;  // quiet this long after speech: was that the buzzword?
 constexpr double kWakeIdleSeconds = 2.0;  // restart the idle recording often: the pre-speech silence counts toward the limit below
 constexpr size_t kWakeMaxSamples = kSampleRate * 4;  // longer than a buzzword phrase: just talking, not worth a Whisper run
-constexpr auto kWakeCooldown = std::chrono::seconds(3);  // at most one Whisper run per this long, however noisy the room
+constexpr auto kWakeCooldown = std::chrono::seconds(1);  // at most one Whisper run per this long, however noisy the room
+constexpr double kWakeMinSpeechSeconds = 0.25;  // less loud time than this is noise, not a word
+constexpr size_t kWakeSlackLetters = 10;  // extra letters Whisper may add around the buzzword ("okay", "so")
 constexpr int kWakeThreads = 2;  // a background check must never hog the machine
 constexpr auto kMaxListening = std::chrono::seconds(120);
 
@@ -37,6 +39,26 @@ std::wstring letters(const std::string& utf8) {
     for (wchar_t c : to_wide(utf8))
         if (iswalnum(c)) out += wchar_t(towlower(c));
     return out;
+}
+
+// Does `want` appear in `heard`, allowing about half of its letters to be misheard ("cloud" for "claude")?
+// Approximate substring search (Sellers): the match may start and end anywhere in `heard`.
+bool sounds_like(const std::wstring& heard, const std::wstring& want, size_t tolerance_percent) {
+    if (want.empty()) return false;
+    size_t allowed = (want.size() * tolerance_percent + 99) / 100;
+    std::vector<size_t> row(want.size() + 1);
+    for (size_t i = 0; i <= want.size(); ++i) row[i] = i;
+    size_t best = row[want.size()];
+    for (wchar_t c : heard) {
+        size_t diagonal = row[0];  // row[0] stays 0: a match may begin at any position
+        for (size_t i = 1; i <= want.size(); ++i) {
+            size_t above = row[i];
+            row[i] = std::min({row[i - 1] + 1, above + 1, diagonal + (want[i - 1] == c ? 0 : 1)});
+            diagonal = above;
+        }
+        best = std::min(best, row[want.size()]);
+    }
+    return best <= allowed;
 }
 
 }  // namespace
@@ -213,7 +235,9 @@ void Engine::wake_tick() {
     wake_endpointer_.update(audio);
     double quiet = wake_endpointer_.silence_seconds();
     if (wake_endpointer_.heard_speech() && quiet >= kWakePauseSeconds) {
-        if (std::chrono::steady_clock::now() < wake_next_check_) {
+        if (wake_endpointer_.speech_seconds() < kWakeMinSpeechSeconds) {
+            wake_recorder_.reset();  // a click or cough: no Whisper run, and it must not burn the cooldown
+        } else if (std::chrono::steady_clock::now() < wake_next_check_) {
             ++wake_skipped_;  // too soon after the last check: drop it
             wake_recorder_.reset();
         } else {
@@ -230,11 +254,13 @@ void Engine::hear_wake() {
     wake_recorder_.reset();
     std::string model, buzzword;
     TranscribeOptions options;
+    size_t tolerance;
     {
         std::lock_guard guard(lock_);
         model = model_path_;
         options = options_;
         buzzword = buzzword_;
+        tolerance = wake_tolerance_percent_;
     }
     options.translate = false;  // the buzzword is matched in the spoken language
     if (samples.size() < kMinSamples || sys::free_memory_mb() < kMinFreeMb) return;
@@ -244,12 +270,14 @@ void Engine::hear_wake() {
     wake_next_check_ = std::chrono::steady_clock::now() + kWakeCooldown;
     ++wake_checks_;
     // A blocked message loop stalls the keyboard hook, and Windows then drops the hotkey for good.
-    wake_check_ = std::async(std::launch::async, [this, samples = std::move(samples), model, options, buzzword, budget] {
+    wake_check_ = std::async(std::launch::async, [this, samples = std::move(samples), model, options, buzzword, budget, tolerance] {
         std::string text, error;
         sys::PriorityScope scope(budget.background);
         auto started = std::chrono::steady_clock::now();
         if (!transcriber_.run(model, samples, budget.threads, options, text, error)) return false;
-        bool match = letters(text).rfind(letters(buzzword), 0) == 0;
+        // The utterance must be (about) just the buzzword, spelled roughly right: a longer sentence or an empty buzzword is no match.
+        std::wstring heard = letters(text), want = letters(buzzword);
+        bool match = heard.size() <= want.size() + kWakeSlackLetters && sounds_like(heard, want, tolerance);
         auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
         log_line("buzzword check: " + std::to_string(samples.size() / (kSampleRate / 10) / 10.0).substr(0, 4) + "s of audio, " +
                  std::to_string(ms) + " ms, " + (match ? "match" : "no match"));  // never the words themselves
@@ -266,11 +294,13 @@ void Engine::begin(bool wake) {
     std::string mic, model, error;
     TranscribeOptions options;
     bool automatic;
+    double scale;
     {
         std::lock_guard guard(lock_);
         mic = microphone_;
         model = model_path_;
         options = options_;
+        scale = auto_stop_scale_;
         automatic = wake || (auto_stop_enabled_ && !hold_mode_);  // hold mode already ends when you let go; a buzzword has no key to release
     }
     drop_wake_check();  // the transcriber is single-user
@@ -280,7 +310,7 @@ void Engine::begin(bool wake) {
     recorder_ = std::move(recorder);
     started_ = std::chrono::steady_clock::now();
     auto_session_ = automatic;
-    if (auto_session_) auto_stop_.begin(model, options);
+    if (auto_session_) auto_stop_.begin(model, options, wake, scale);
     proto::state("listening");
 }
 
@@ -393,6 +423,10 @@ void Engine::read_commands() {
                 auto_stop_enabled_ = arg == "1";
             } else if (command == "appcommands") {
                 app_commands_enabled_ = arg == "1";
+            } else if (command == "autostopspeed") {
+                auto_stop_scale_ = arg == "quick" ? 0.6 : arg == "patient" ? 1.6 : 1.0;
+            } else if (command == "buzzwordmatch") {
+                wake_tolerance_percent_ = arg == "strict" ? 30 : arg == "lenient" ? 70 : 50;
             } else if (command == "buzzword") {
                 buzzword_ = arg;
             }

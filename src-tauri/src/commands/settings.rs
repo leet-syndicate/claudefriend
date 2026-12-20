@@ -50,3 +50,16 @@ pub async fn open_settings_window(app: AppHandle) -> Result<(), String> {
 pub fn settings_ready(app: AppHandle) -> Result<(), String> {
     windows::settings::reveal(&app).map_err(|e| e.to_string())
 }
+
+/// Opens a GitHub page in the default browser. Only github.com links: the page text comes from a web API.
+#[tauri::command]
+pub fn open_github_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://github.com/") || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err("Only github.com links can be opened".into());
+    }
+    std::process::Command::new("explorer")
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}

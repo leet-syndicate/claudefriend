@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cwctype>
 #include <set>
 #include <sstream>
@@ -37,6 +38,10 @@ bool looks_finished(const std::string& transcript) {
     if (text.size() >= 3 && text.compare(text.size() - 3, 3, L"...") == 0) return false;
     wchar_t last = text.back();
     if (last == L'…' || std::wcschr(L",;:-–—、", last)) return false;
-    if (!std::wcschr(L".!?。！？", last)) return false;  // no closing punctuation: cut off mid-sentence
+    if (!std::wcschr(L".!?。！？", last)) {
+        // No closing punctuation: cut off mid-sentence, unless it is a short phrase (a voice command), which Whisper rarely punctuates.
+        size_t words = std::count(text.begin(), text.end(), L' ') + 1;
+        return words <= 4 && !kDangling.count(last_word(text));
+    }
     return !kDangling.count(last_word(text));
 }

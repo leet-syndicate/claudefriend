@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { getCapabilities, getSettings, listMicrophones, saveSettings } from "./api";
-import type { Capabilities, DictationSettings, Microphone, Settings } from "./types";
+import type {
+  Capabilities,
+  DictationSettings,
+  IslandSettings,
+  Microphone,
+  Settings,
+} from "./types";
 
 function message(error: unknown): string {
   return typeof error === "string" ? error : "Something went wrong";
@@ -25,13 +31,10 @@ export function useSettings() {
   }, []);
 
   /** Applies immediately, saves in the background, rolls back if saving fails. */
-  const updateDictation = useCallback(
-    (patch: Partial<DictationSettings>) => {
+  const update = useCallback(
+    (change: (current: Settings) => Settings) => {
       if (!settings) return;
-      const next: Settings = {
-        ...settings,
-        dictation: { ...settings.dictation, ...patch },
-      };
+      const next = change(settings);
       setSettings(next);
       setError(null);
       saveSettings(next).catch((e: unknown) => {
@@ -42,5 +45,16 @@ export function useSettings() {
     [settings],
   );
 
-  return { settings, microphones, capabilities, error, updateDictation };
+  const updateDictation = useCallback(
+    (patch: Partial<DictationSettings>) =>
+      update((s) => ({ ...s, dictation: { ...s.dictation, ...patch } })),
+    [update],
+  );
+  const updateIsland = useCallback(
+    (patch: Partial<IslandSettings>) =>
+      update((s) => ({ ...s, island: { ...s.island, ...patch } })),
+    [update],
+  );
+
+  return { settings, microphones, capabilities, error, updateDictation, updateIsland };
 }

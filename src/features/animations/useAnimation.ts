@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState, type RefObject } from "react";
 import { pickAnim, type SessionState } from "../../../plugin/scripts/pick.mjs";
-import { useAnimator, type Frame } from "./animator";
+import { preload, useAnimator, type Frame } from "./animator";
 
 const POLL_MS = 1000;
 const STALE_MS = 30 * 60_000; // a session that went quiet this long no longer counts as busy
@@ -44,7 +44,7 @@ export function useAnimation(
   const [wanted, setWanted] = useState<string>();
 
   useEffect(() => {
-    if (!enabled) return;
+    // Runs while the island is collapsed too: the GIF is already chosen and decoded when it opens.
     let cancelled = false;
     const picker: Picker = { last: Date.now() };
     const poll = () => {
@@ -54,6 +54,7 @@ export function useAnimation(
           if (cancelled) return;
           const anim = choose(state, Date.now(), picker, mediaPlaying.current);
           const id = anim.replace(/\.gif$/, "");
+          preload(id);
           setWanted((previous) => {
             if (previous !== id) console.debug("[anim] wanted:", previous, "->", id);
             return id;
@@ -66,7 +67,7 @@ export function useAnimation(
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [enabled, mediaPlaying]);
+  }, [mediaPlaying]);
 
   return useAnimator(wanted, enabled);
 }

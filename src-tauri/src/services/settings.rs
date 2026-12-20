@@ -75,6 +75,10 @@ pub struct DictationSettings {
     pub ai_cleanup: bool,
     /// Say this word to start listening (toggle-style, stops by itself); empty = off.
     pub buzzword: String,
+    /// How long a pause must be before auto-stop ends the recording: "quick", "balanced" or "patient".
+    pub auto_stop_speed: String,
+    /// How loosely a heard word may match the buzzword: "strict", "normal" or "lenient".
+    pub buzzword_match: String,
 }
 
 impl Default for DictationSettings {
@@ -92,6 +96,28 @@ impl Default for DictationSettings {
             hotkey: "Ctrl+Shift+D".into(),
             ai_cleanup: false,
             buzzword: String::new(),
+            auto_stop_speed: "balanced".into(),
+            buzzword_match: "normal".into(),
+        }
+    }
+}
+
+/// What the island shows and how it behaves; read by the island window each time it opens.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct IslandSettings {
+    pub show_animation: bool,
+    pub show_usage: bool,
+    /// Collapse by itself this many seconds after opening; 0 = never.
+    pub auto_collapse_seconds: u32,
+}
+
+impl Default for IslandSettings {
+    fn default() -> Self {
+        Self {
+            show_animation: true,
+            show_usage: true,
+            auto_collapse_seconds: 0,
         }
     }
 }
@@ -100,6 +126,7 @@ impl Default for DictationSettings {
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub dictation: DictationSettings,
+    pub island: IslandSettings,
 }
 
 /// Missing or unreadable file falls back to defaults; the next save rewrites it.

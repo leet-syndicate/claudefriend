@@ -131,6 +131,14 @@ impl Engine {
         self.send(&format!("autostop\t{}", u8::from(settings.auto_stop)))?;
         let buzzword: String = settings.buzzword.chars().filter(|c| !c.is_control()).collect();
         self.send(&format!("buzzword\t{}", buzzword.trim()))?;
+        self.send(&format!(
+            "autostopspeed\t{}",
+            pick(&settings.auto_stop_speed, &["quick", "balanced", "patient"])
+        ))?;
+        self.send(&format!(
+            "buzzwordmatch\t{}",
+            pick(&settings.buzzword_match, &["strict", "normal", "lenient"])
+        ))?;
         self.send(&format!("hotkey\t{}", safe_hotkey(&settings.hotkey)))?;
         self.send("enable")?;
         let ack = self
@@ -190,6 +198,15 @@ fn safe_hotkey(combo: &str) -> &str {
     } else {
         "Ctrl+Shift+D"
     }
+}
+
+/// The value if it is one of the allowed words, otherwise the middle one.
+fn pick<'a>(value: &str, allowed: &[&'a str]) -> &'a str {
+    allowed
+        .iter()
+        .find(|a| **a == value)
+        .copied()
+        .unwrap_or(allowed[1])
 }
 
 fn safe_language(code: &str) -> &str {

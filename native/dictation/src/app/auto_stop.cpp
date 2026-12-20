@@ -12,6 +12,8 @@ namespace {
 
 constexpr double kPauseSeconds = 0.7;       // quiet this long: ask whether you are done
 constexpr double kFinishedSeconds = 1.5;    // it reads finished: still wait this long, sentences have gaps
+constexpr double kQuickPauseSeconds = 0.5;     // buzzword sessions: no key to release, so react sooner
+constexpr double kQuickFinishedSeconds = 0.8;
 constexpr double kPatienceSeconds = 5.0;    // you sounded unfinished: wait this long in total
 constexpr double kFallbackSeconds = 1.5;    // the check could not run: plain silence timeout
 constexpr double kNoSpeechSeconds = 8.0;    // nothing was said at all: give up
@@ -19,7 +21,9 @@ constexpr unsigned long long kMinFreeMb = 700;
 
 }  // namespace
 
-void AutoStop::begin(const std::string& model, const TranscribeOptions& options) {
+void AutoStop::begin(const std::string& model, const TranscribeOptions& options, bool quick, double scale) {
+    quick_ = quick;
+    scale_ = scale;
     wait();
     endpointer_ = Endpointer();
     model_ = model;
@@ -72,7 +76,7 @@ AutoStop::Action AutoStop::tick(const std::vector<float>& audio) {
     }
 
     double silence = endpointer_.silence_seconds();
-    if (silence < kPauseSeconds) {  // still talking (or only a breath): forget any earlier check
+    if (silence < scale_ * (quick_ ? kQuickPauseSeconds : kPauseSeconds)) {  // still talking (or only a breath): forget any earlier check
         if (checked_) ++generation_;
         checked_ = false;
         transcript_.reset();
@@ -91,12 +95,12 @@ AutoStop::Action AutoStop::tick(const std::vector<float>& audio) {
     if (transcript_) {
         bool finished = looks_finished(*transcript_);
         // Unfinished: you are probably thinking, wait longer. Finished: a shorter wait is enough.
-        if (silence < (finished ? kFinishedSeconds : kPatienceSeconds)) return Action::None;
+        if (silence < scale_ * (finished ? (quick_ ? kQuickFinishedSeconds : kFinishedSeconds) : kPatienceSeconds)) return Action::None;
         decided_ = true;
         log_line(finished ? "auto-stop: stop, it read as finished" : "auto-stop: stop, waited long enough");
         return Action::Stop;
     }
-    if (!pending_.valid() && silence >= kFallbackSeconds) {  // no check available
+    if (!pending_.valid() && silence >= scale_ * kFallbackSeconds) {  // no check available
         log_line("auto-stop: stop, plain silence timeout");
         return Action::Stop;
     }

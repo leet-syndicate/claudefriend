@@ -26,6 +26,7 @@ pub fn run() {
             commands::settings::set_settings,
             commands::settings::open_settings_window,
             commands::settings::settings_ready,
+            commands::settings::open_github_url,
             commands::microphones::list_microphones,
             commands::media::is_media_playing,
             commands::capabilities::get_dictation_capabilities,

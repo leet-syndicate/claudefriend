@@ -22,10 +22,22 @@ export interface DictationSettings {
   readonly aiCleanup: boolean;
   /** Spoken word that starts listening (stops by itself); empty = off. */
   readonly buzzword: string;
+  /** How long a pause must last before auto-stop ends the recording. */
+  readonly autoStopSpeed: "quick" | "balanced" | "patient";
+  /** How loosely a heard word may match the buzzword. */
+  readonly buzzwordMatch: "strict" | "normal" | "lenient";
+}
+
+export interface IslandSettings {
+  readonly showAnimation: boolean;
+  readonly showUsage: boolean;
+  /** Seconds after opening until the island collapses by itself; 0 = never. */
+  readonly autoCollapseSeconds: number;
 }
 
 export interface Settings {
   readonly dictation: DictationSettings;
+  readonly island: IslandSettings;
 }
 
 export interface Microphone {

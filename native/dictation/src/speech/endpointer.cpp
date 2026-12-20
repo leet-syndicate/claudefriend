@@ -40,9 +40,12 @@ void Endpointer::update(const std::vector<float>& audio) {
 
         if (level_ > threshold()) {
             heard_speech_ = true;
+            ++speech_frames_;
             last_speech_end_ = examined_;
         }
     }
 }
+
+double Endpointer::speech_seconds() const { return double(speech_frames_ * kFrame) / kSampleRate; }
 
 double Endpointer::silence_seconds() const { return double(examined_ - last_speech_end_) / kSampleRate; }

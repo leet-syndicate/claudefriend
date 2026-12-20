@@ -6,12 +6,42 @@ interface SettingRowProps {
   children: ReactNode;
 }
 
+/** Nerd Font glyph per setting, looked up by title so rows stay one-liners. */
+const ICONS: Record<string, string> = {
+  "Enable dictation": "\uf011",
+  Hotkey: "\uf11c",
+  Mode: "\uf0ec",
+  Microphone: "\uf130",
+  "Spoken language": "\uf0ac",
+  Output: "\uf1ab",
+  "AI text cleanup": "\uf0d0",
+  Processing: "\uf2db",
+  "Stop automatically": "\uf28d",
+  "Stop speed": "\uf017",
+  Buzzword: "\uf0a1",
+  "Buzzword matching": "\uf002",
+  "Voice commands": "\uf120",
+  "App commands": "\uf2d0",
+  Animation: "\uf008",
+  "Usage limits": "\uf080",
+  "Collapse automatically": "\uf066",
+};
+
 export function SettingRow({ title, description, children }: SettingRowProps) {
+  const icon = ICONS[title];
   return (
     <div className="flex items-center justify-between gap-6 border-b border-white/5 py-4 last:border-0">
-      <div className="min-w-0">
-        <div className="text-sm text-white">{title}</div>
-        {description && <div className="mt-1 text-xs text-white/45">{description}</div>}
+      <div className="flex min-w-0 items-center gap-4">
+        <span
+          aria-hidden
+          className="flex size-5 shrink-0 items-center justify-center text-base leading-none text-claude"
+        >
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <div className="text-sm text-white">{title}</div>
+          {description && <div className="mt-1 text-xs text-white/45">{description}</div>}
+        </div>
       </div>
       {children}
     </div>
