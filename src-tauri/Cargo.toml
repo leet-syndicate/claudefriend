@@ -22,4 +22,4 @@ tauri-plugin-updater = "2"
 
 [target.'cfg(windows)'.dependencies]
 # Atomic move+resize (SetWindowPos); tauri's separate set_size/set_position flickers.
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT", "Media_Control", "Foundation_Collections"] }
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT", "Media_Control", "Foundation_Collections"] }
