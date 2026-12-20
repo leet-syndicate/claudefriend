@@ -42,6 +42,7 @@ private:
 
     std::mutex lock_;  // guards the settings below, which the stdin thread writes
     std::string model_path_, microphone_, buzzword_;
+    bool exclusive_mic_ = false;  // listening keeps the microphone from other apps
     bool hold_mode_ = false, commands_enabled_ = false, app_commands_enabled_ = false, auto_stop_enabled_ = false;
     double auto_stop_scale_ = 1.0;  // multiplies every auto-stop wait: quick < 1 < patient
     size_t wake_tolerance_percent_ = 50;  // share of the buzzword letters that may be misheard

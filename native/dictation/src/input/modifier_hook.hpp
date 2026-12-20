@@ -1,8 +1,9 @@
 #pragma once
+#include <atomic>
 #include <thread>
 
-// A hotkey made only of modifiers (e.g. Ctrl+Shift+Alt) can't use RegisterHotKey, so a low-level
-// keyboard hook watches for it. It never swallows a key.
+// A hotkey made only of modifiers (e.g. Ctrl+Shift+Alt) can't use RegisterHotKey, so a poller
+// watches the keyboard state for it. It never swallows a key.
 
 // Pure state machine behind the hook: feed it every key event.
 class ModifierTracker {
@@ -16,8 +17,7 @@ private:
     bool down_[256]{};
 };
 
-// Runs the hook on its own thread: the engine's loop blocks while transcribing, and a stalled
-// low-level hook would freeze keyboard input for the whole system.
+// Runs on its own thread: the engine's loop blocks while transcribing, and it must still notice the chord.
 class ModifierHook {
 public:
     ~ModifierHook() { stop(); }
@@ -27,5 +27,5 @@ public:
 
 private:
     std::thread thread_;
-    unsigned long hook_thread_id_ = 0;
+    std::atomic<bool> stopping_{false};
 };

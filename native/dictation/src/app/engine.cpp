@@ -295,9 +295,11 @@ void Engine::begin(bool wake) {
     TranscribeOptions options;
     bool automatic;
     double scale;
+    bool exclusive;
     {
         std::lock_guard guard(lock_);
         mic = microphone_;
+        exclusive = exclusive_mic_;
         model = model_path_;
         options = options_;
         scale = auto_stop_scale_;
@@ -306,7 +308,7 @@ void Engine::begin(bool wake) {
     drop_wake_check();  // the transcriber is single-user
     wake_recorder_.reset();  // one microphone user at a time
     auto recorder = std::make_unique<Recorder>();
-    if (!recorder->start(find_device(mic), error)) return proto::error(error);
+    if (!recorder->start(find_device(mic), error, exclusive ? &mic : nullptr)) return proto::error(error);
     recorder_ = std::move(recorder);
     started_ = std::chrono::steady_clock::now();
     auto_session_ = automatic;
@@ -411,6 +413,7 @@ void Engine::read_commands() {
             std::lock_guard guard(lock_);
             if (command == "model") model_path_ = arg;
             else if (command == "mic") microphone_ = arg;
+            else if (command == "exclusive") exclusive_mic_ = arg == "1";
             else if (command == "mode") hold_mode_ = arg == "hold";
             else if (command == "language") options_.language = arg.empty() ? "auto" : arg;
             else if (command == "translate") options_.translate = arg == "1";

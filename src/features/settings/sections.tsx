@@ -78,6 +78,17 @@ function Dictation({ ctx }: SectionProps) {
         />
       </SettingRow>
       <SettingRow
+        title="Private microphone"
+        description="While dictating, other apps like Discord get silence instead of your voice. Falls back to normal sharing if Windows won't allow exclusive control of this microphone."
+      >
+        <Toggle
+          label="Private microphone"
+          checked={d.exclusiveMic}
+          disabled={off}
+          onChange={(exclusiveMic) => updateDictation({ exclusiveMic })}
+        />
+      </SettingRow>
+      <SettingRow
         title="Spoken language"
         description="Auto-detect works for any language; pick one to make it a bit faster."
       >

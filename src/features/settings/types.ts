@@ -18,6 +18,8 @@ export interface DictationSettings {
   readonly appCommands: boolean;
   /** Input device name; null means the system default. */
   readonly microphone: string | null;
+  /** Hold the microphone exclusively while listening so other apps hear nothing. */
+  readonly exclusiveMic: boolean;
   readonly hotkey: string;
   readonly aiCleanup: boolean;
   /** Spoken word that starts listening (stops by itself); empty = off. */

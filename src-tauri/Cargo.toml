@@ -1,6 +1,6 @@
 [package]
 name = "claudefriend"
-version = "0.3.4"
+version = "0.3.5"
 license = "Apache-2.0"
 description = "Dynamic-Island-style companion for Claude usage and Claude Code activity"
 edition = "2021"

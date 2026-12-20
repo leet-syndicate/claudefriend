@@ -118,6 +118,7 @@ impl Engine {
     pub fn enable(&mut self, settings: &DictationSettings) -> Result<(), String> {
         let microphone = settings.microphone.as_deref().unwrap_or("");
         self.send(&format!("mic\t{microphone}"))?;
+        self.send(&format!("exclusive\t{}", u8::from(settings.exclusive_mic)))?;
         self.send(&format!("mode\t{}", settings.mode.as_str()))?;
         self.send(&format!(
             "language\t{}",

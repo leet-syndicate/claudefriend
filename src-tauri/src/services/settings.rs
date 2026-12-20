@@ -70,6 +70,8 @@ pub struct DictationSettings {
     pub app_commands: bool,
     /// Input device name; `None` means the system default.
     pub microphone: Option<String>,
+    /// While listening, hold the microphone exclusively so other apps (voice chat) hear nothing.
+    pub exclusive_mic: bool,
     /// e.g. `Ctrl+Shift+D`; the engine validates it and reports if another app owns it.
     pub hotkey: String,
     pub ai_cleanup: bool,
@@ -93,6 +95,7 @@ impl Default for DictationSettings {
             voice_commands: false,
             app_commands: false,
             microphone: None,
+            exclusive_mic: false,
             hotkey: "Ctrl+Shift+D".into(),
             ai_cleanup: false,
             buzzword: String::new(),
