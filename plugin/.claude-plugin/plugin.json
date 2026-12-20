@@ -1,0 +1,8 @@
+{
+  "name": "claudefriend-bridge",
+  "version": "0.2.0",
+  "description": "Publishes what Claude Code is doing (git, PRs, tests, limits, effort...) as animation state for the ClaudeFriend island.",
+  "author": {
+    "name": "ClaudeFriend"
+  }
+}

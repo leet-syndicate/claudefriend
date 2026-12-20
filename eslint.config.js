@@ -7,7 +7,10 @@ export default tseslint.config(
   { ignores: ["dist", "src-tauri", "node_modules", "native"] },
   js.configs.recommended,
   ...tseslint.configs.strict,
-  { files: ["scripts/**/*.mjs"], languageOptions: { globals: globals.node } },
+  {
+    files: ["scripts/**/*.mjs", "plugin/scripts/**/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },

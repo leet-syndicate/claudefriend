@@ -49,6 +49,46 @@ voice/   commands (whole-phrase voice commands)
 app/     engine (hotkey -> record -> transcribe -> type), cli (--selftest, --transcribe, ...)
 ```
 
+## Claude Code plugin (what Claude is doing, as animations)
+
+The `claudefriend-bridge` plugin watches Claude Code and writes what it is doing (git push, `gh pr`, tests, builds, permission
+prompts, limits, effort, context...) to a small state file per session. The 100 GIFs in `assets/Anims` are mapped to those events.
+
+> The plugin and its state files work today. The island does not read them yet: that wiring is the next step.
+
+**Needs:** Claude Code 2.1.275 or later and Node 18+ on your PATH (the hooks run `node`).
+
+**1. Install the plugin.** In Claude Code:
+
+```
+/plugin install claudefriend-bridge --marketplace leet-syndicate/claudefriend
+```
+
+Or from a clone, for one session: `claude --plugin-dir ./plugin`.
+
+**2. Add the status line (optional, but needed for 5h/7d limits, effort, context and model changes).** Plugins cannot set the status
+line, so point it at `bridge.mjs` in `~/.claude/settings.json` (use the real path of your clone or a copy of the file):
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "node C:/path/to/ClaudeFriend/plugin/scripts/bridge.mjs"
+  }
+}
+```
+
+Already have a status line? Keep it: set the environment variable `CLAUDEFRIEND_CHAIN` to your existing command. The bridge runs it and
+prints its output, so you lose nothing.
+
+**3. Check that it works.** Start Claude Code, let it run any command, then look at
+`~/.claude/claudefriend/sessions/<session_id>.json` (`%USERPROFILE%\.claude\claudefriend\sessions` on Windows). `activity.anim` is the GIF it
+picked, e.g. `git/git_pr.gif`. For a full trace of every event set `CLAUDEFRIEND_LOG=<file>`.
+
+**Uninstall:** `/plugin uninstall claudefriend-bridge` and remove the `statusLine` entry.
+
+Details, the state file format and the test suites (including real headless and interactive Claude runs) are in [`plugin/README.md`](plugin/README.md).
+
 ## Updates and releases
 
 The app checks GitHub releases at launch and every 6 hours. When a newer signed version exists, an orange dot appears on the cog in the expanded pill, and Settings > About offers "Update and restart". Updates are verified against the public key in `src-tauri/tauri.conf.json`, so only releases signed with the matching private key are accepted.
@@ -59,7 +99,7 @@ add its contents as the repository secret `TAURI_SIGNING_PRIVATE_KEY` (Settings 
 To release: raise `version` in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` (same number), then
 
 ```
-git tag v0.2.0 && git push --tags
+git tag vX.Y.Z && git push --tags
 ```
 
 The workflow in `.github/workflows/release.yml` builds, signs and publishes the release with `latest.json`.

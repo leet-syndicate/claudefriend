@@ -7,3 +7,6 @@ src-tauri/gen
 native/b/
 
 .idea
+
+plugin/scripts/.last-status-payload.json
+plugin/scripts/.e2e-seen.json

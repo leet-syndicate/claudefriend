@@ -35,7 +35,7 @@ Runtime rules
 Priority suggestion (highest first)
 -----------------------------------
 permission / ask / interrupt / crash / offline / tool failure
-session end / session start / resume / rewind / clear
+session end / session start / resume / clear
 agent handoff / agent report / agent spawn / agent activity
 active tool or development activity (debug, test, build, Git, API, etc.)
 context compaction
@@ -416,10 +416,6 @@ prompt.gif
 resume.gif
   -> resume (exact)
   -> An existing session is resumed.
-
-rewind.gif
-  -> rewind (exact)
-  -> Conversation rewind is positively detected.
 
 session_end.gif
   -> session-end (exact)

@@ -1,0 +1,11 @@
+{
+  "name": "claudefriend",
+  "owner": { "name": "ClaudeFriend" },
+  "plugins": [
+    {
+      "name": "claudefriend-bridge",
+      "source": "./plugin",
+      "description": "Publishes what Claude Code is doing (git, PRs, tests, limits, effort...) as animation state for the ClaudeFriend island."
+    }
+  ]
+}

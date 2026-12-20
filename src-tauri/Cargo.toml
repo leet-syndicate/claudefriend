@@ -1,6 +1,6 @@
 [package]
 name = "claudefriend"
-version = "0.1.1"
+version = "0.2.0"
 description = "Dynamic-Island-style companion for Claude usage and Claude Code activity"
 edition = "2021"
 
