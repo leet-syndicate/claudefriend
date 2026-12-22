@@ -21,7 +21,11 @@ Updates arrive by themselves: an orange dot appears on the cog, and **Settings >
 ## Set up dictation
 
 Dictation runs in a separate native engine and a local Whisper model. Nothing leaves your
-computer.
+computer, unless you turn on **Natural speech understanding** or **AI formatting and rewriting** (both in Settings > Dictation, off by default): they send
+the transcribed text to Anthropic through your Claude Code sign-in (native `claude.exe` install).
+
+**Developer mode** (Settings > Developer) improves technical terms and your own vocabulary locally; its
+**Write spoken code** and **AI prompt optimization** switches also send text to Anthropic.
 
 1. Open **Settings > Dictation** and switch **Enable dictation** on. The first time, the
    speech model (about 190 MB) is downloaded.

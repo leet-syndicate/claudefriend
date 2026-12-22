@@ -14,6 +14,7 @@
 #include "core/system.hpp"
 #include "core/text.hpp"
 #include "input/typer.hpp"
+#include "speech/cleanup.hpp"
 
 namespace {
 
@@ -263,6 +264,7 @@ void Engine::hear_wake() {
         tolerance = wake_tolerance_percent_;
     }
     options.translate = false;  // the buzzword is matched in the spoken language
+    options.prompt.clear();     // a vocabulary hint would tempt it to hear words in noise
     if (samples.size() < kMinSamples || sys::free_memory_mb() < kMinFreeMb) return;
     sys::Budget budget = sys::plan_transcription();
     budget.threads = std::min(budget.threads, kWakeThreads);
@@ -373,18 +375,28 @@ void Engine::process(const std::vector<float>& samples) {
 }
 
 void Engine::deliver(const std::string& text) {
-    bool commands, apps;
+    bool commands, apps, failed = false;
+    Rewrite rewrite;
     {
         std::lock_guard guard(lock_);
         commands = commands_enabled_;
         apps = app_commands_enabled_;
+        rewrite = rewrite_;
     }
     if (auto command = commands && !text.empty() ? match_command(text, apps) : std::nullopt) {
         proto::command(*command);  // the app runs it; nothing is typed
     } else if (!text.empty()) {
+        std::string typed = text;
+        // A dictated command is short ("git status"), so code conversion starts at two words.
+        if (rewrite.on() && worth_cleaning(text, rewrite.converts() ? 2 : 4)) {
+            auto cleaned = clean_speech(text, rewrite);
+            failed = !cleaned;
+            if (cleaned) typed = *cleaned;
+        }
         wait_for_modifiers_released();
-        if (!type_text(text)) return proto::error("Couldn't type into that window");
+        if (!type_text(typed)) return proto::error("Couldn't type into that window");
     }
+    if (failed) return proto::error("Speech cleanup failed, typed as spoken. Is Claude Code signed in?");
     proto::state("idle");
 }
 
@@ -424,6 +436,20 @@ void Engine::read_commands() {
                 commands_enabled_ = arg == "1";
             } else if (command == "autostop") {
                 auto_stop_enabled_ = arg == "1";
+            } else if (command == "natural") {
+                rewrite_.natural = arg == "1";
+            } else if (command == "format") {
+                rewrite_.format = arg;
+            } else if (command == "developer") {
+                rewrite_.developer = arg == "1";
+                options_.prompt = rewrite_.developer ? whisper_prompt(rewrite_.vocabulary) : "";
+            } else if (command == "vocabulary") {
+                rewrite_.vocabulary = arg;
+                options_.prompt = rewrite_.developer ? whisper_prompt(arg) : "";
+            } else if (command == "devcode") {
+                rewrite_.code = arg == "1";
+            } else if (command == "devprompt") {
+                rewrite_.optimize = arg == "1";
             } else if (command == "appcommands") {
                 app_commands_enabled_ = arg == "1";
             } else if (command == "autostopspeed") {

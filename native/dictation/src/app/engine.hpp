@@ -9,6 +9,7 @@
 #include "app/auto_stop.hpp"
 #include "input/hotkey.hpp"
 #include "input/modifier_hook.hpp"
+#include "speech/cleanup.hpp"
 #include "audio/recorder.hpp"
 #include "speech/endpointer.hpp"
 #include "speech/transcriber.hpp"
@@ -44,6 +45,7 @@ private:
     std::string model_path_, microphone_, buzzword_;
     bool exclusive_mic_ = false;  // listening keeps the microphone from other apps
     bool hold_mode_ = false, commands_enabled_ = false, app_commands_enabled_ = false, auto_stop_enabled_ = false;
+    Rewrite rewrite_;  // what Claude does to the transcript before it is typed
     double auto_stop_scale_ = 1.0;  // multiplies every auto-stop wait: quick < 1 < patient
     size_t wake_tolerance_percent_ = 50;  // share of the buzzword letters that may be misheard
     TranscribeOptions options_;

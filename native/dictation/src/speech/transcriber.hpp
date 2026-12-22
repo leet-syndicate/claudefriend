@@ -8,6 +8,7 @@ struct TranscribeOptions {
     std::string language = "auto";  // spoken language: "auto" or a code such as "de"
     bool translate = false;           // translate the speech to English
     bool gpu = true;                  // use the GPU when this build has one
+    std::string prompt;               // vocabulary hint; empty = none
 };
 
 // Local Whisper. The model loads on first use and stays loaded.

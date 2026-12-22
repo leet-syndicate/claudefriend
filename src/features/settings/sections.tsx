@@ -6,9 +6,11 @@ import { GpuTip } from "./GpuTip";
 import { HotkeyRecorder } from "./HotkeyRecorder";
 import { LanguageSelect } from "./LanguageSelect";
 import { MicrophoneSelect } from "./MicrophoneSelect";
+import { activePreset, PRESETS } from "./presets";
 import { SegmentedControl } from "./SegmentedControl";
 import { SettingRow } from "./SettingRow";
 import { Toggle } from "./Toggle";
+import { VocabularyInput } from "./VocabularyInput";
 import { UpdateSection } from "./UpdateSection";
 import type { useSettings } from "./useSettings";
 
@@ -31,6 +33,7 @@ function Dictation({ ctx }: SectionProps) {
   const d = settings?.dictation;
   if (!d) return null;
   const off = !d.enabled;
+  const preset = activePreset(d);
   return (
     <>
       <SettingRow title="Enable dictation" description="Turns the global hotkey on.">
@@ -38,6 +41,23 @@ function Dictation({ ctx }: SectionProps) {
           label="Enable dictation"
           checked={d.enabled}
           onChange={(v) => updateDictation({ enabled: v })}
+        />
+      </SettingRow>
+      <SettingRow
+        title="Preset"
+        description={
+          preset?.description ?? "Custom: your own mix. Pick one to set it up for you."
+        }
+      >
+        <SegmentedControl
+          label="Preset"
+          value={preset?.value ?? "custom"}
+          disabled={off}
+          options={PRESETS}
+          onChange={(value) => {
+            const chosen = PRESETS.find((p) => p.value === value);
+            if (chosen) updateDictation(chosen.patch);
+          }}
         />
       </SettingRow>
       <SettingRow
@@ -118,16 +138,42 @@ function Dictation({ ctx }: SectionProps) {
         />
       </SettingRow>
       <SettingRow
-        title="AI text cleanup"
-        description="Tidy punctuation and filler words."
+        title="Natural speech understanding"
+        description="Types what you meant: drops filler words, repetitions and false starts. Sends the transcribed text (not audio) to Anthropic through your Claude Code sign-in, uses your Claude limits and adds a few seconds."
       >
         <Toggle
-          label="AI text cleanup"
-          checked={d.aiCleanup}
+          label="Natural speech understanding"
+          checked={d.naturalSpeech}
           disabled={off}
-          onChange={(v) => updateDictation({ aiCleanup: v })}
+          onChange={(naturalSpeech) => updateDictation({ naturalSpeech })}
         />
       </SettingRow>
+      <SettingRow
+        title="AI formatting and rewriting"
+        description="Fixes grammar and punctuation, splits paragraphs and can change the writing style. Sends the transcribed text to Anthropic, like natural speech understanding. Terminals get one line."
+      >
+        <Toggle
+          label="AI formatting and rewriting"
+          checked={d.aiFormatting}
+          disabled={off}
+          onChange={(aiFormatting) => updateDictation({ aiFormatting })}
+        />
+      </SettingRow>
+      <Dropdown open={d.aiFormatting}>
+        <SettingRow title="Writing style" description="How the text should sound.">
+          <SegmentedControl
+            label="Writing style"
+            value={d.writingStyle}
+            disabled={off}
+            options={[
+              { value: "keep", label: "Keep mine" },
+              { value: "casual", label: "Casual" },
+              { value: "formal", label: "Formal" },
+            ]}
+            onChange={(writingStyle) => updateDictation({ writingStyle })}
+          />
+        </SettingRow>
+      </Dropdown>
       <SettingRow
         title="Processing"
         description={
@@ -255,6 +301,58 @@ function Commands({ ctx }: SectionProps) {
   );
 }
 
+function Developer({ ctx }: SectionProps) {
+  const d = ctx.settings?.dictation;
+  const { updateDictation } = ctx;
+  if (!d) return null;
+  const off = !d.enabled;
+  return (
+    <>
+      <SettingRow
+        title="Developer mode"
+        description="Listens for programming languages, libraries, tools and your own terms. Runs on this computer."
+      >
+        <Toggle
+          label="Developer mode"
+          checked={d.developerMode}
+          disabled={off}
+          onChange={(developerMode) => updateDictation({ developerMode })}
+        />
+      </SettingRow>
+      <Dropdown open={d.developerMode}>
+        <SettingRow
+          title="Write spoken code"
+          description='"camel case user id" becomes userId, "npm install dash capital D vite" becomes npm install -D vite. Also paths, file names and symbols. Sends text to Anthropic.'
+        >
+          <Toggle
+            label="Write spoken code"
+            checked={d.devCode}
+            disabled={off}
+            onChange={(devCode) => updateDictation({ devCode })}
+          />
+        </SettingRow>
+        <SettingRow
+          title="AI prompt optimization"
+          description="Removes filler and repetition from prompts while keeping every technical detail and requirement. Sends text to Anthropic."
+        >
+          <Toggle
+            label="AI prompt optimization"
+            checked={d.devPrompt}
+            disabled={off}
+            onChange={(devPrompt) => updateDictation({ devPrompt })}
+          />
+        </SettingRow>
+        <VocabularyInput
+          key={d.devVocabulary}
+          value={d.devVocabulary}
+          disabled={off}
+          onChange={(devVocabulary) => updateDictation({ devVocabulary })}
+        />
+      </Dropdown>
+    </>
+  );
+}
+
 const COLLAPSE_OPTIONS = [
   { value: "0", label: "Never" },
   { value: "10", label: "10 s" },
@@ -311,7 +409,7 @@ export const FIRST_SECTION: Section = {
   label: "Dictation",
   icon: "\uf130",
   intro:
-    "Speak anywhere and ClaudeFriend types it for you. Everything runs on this computer.",
+    "Speak anywhere and ClaudeFriend types it for you. Speech is recognized on this computer.",
   Body: Dictation,
 };
 
@@ -330,6 +428,14 @@ export const SECTIONS: readonly Section[] = [
     icon: "\uf120",
     intro: "Control the app and your computer by voice.",
     Body: Commands,
+  },
+  {
+    id: "developer",
+    label: "Developer",
+    icon: "\uf121",
+    intro:
+      "Understands developer language: terms, identifiers, paths and commands. It types what you say and never writes code for you.",
+    Body: Developer,
   },
   {
     id: "island",

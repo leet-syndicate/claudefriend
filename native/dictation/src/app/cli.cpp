@@ -12,6 +12,8 @@
 #include "core/audio_format.hpp"
 #include "core/protocol.hpp"
 #include "core/system.hpp"
+#include "core/text.hpp"
+#include "speech/cleanup.hpp"
 #include "speech/gpu.hpp"
 #include "speech/transcriber.hpp"
 #include "speech/wav.hpp"
@@ -42,6 +44,7 @@ int transcribe_file(int argc, char** argv) {
     if (argc > 4) options.language = argv[4];
     options.translate = argc > 5 && std::strcmp(argv[5], "translate") == 0;
     options.gpu = !cpu_only;
+    if (argc > 8) options.prompt = whisper_prompt(argv[8]);  // developer mode, with this vocabulary
     ok = ok && transcriber.run(argv[2], samples, budget.threads, options, text, error);
 
     std::cerr << "load " << ms(t0, t1) << " ms, decode " << ms(t1, clock::now()) << " ms, threads "
@@ -90,6 +93,23 @@ std::optional<int> run_cli(int argc, char** argv) {
     if (is(argc, argv, "--selftest")) return run_selftest();
     if (is(argc, argv, "--capabilities")) {
         if (auto gpu = best_gpu()) proto::send("gpu\t" + gpu->name);
+        return 0;
+    }
+    if (is(argc, argv, "--cleanup")) {
+        // Text comes on stdin: argv would mangle non-ASCII characters.
+        std::string raw;
+        std::getline(std::cin, raw);
+        // --cleanup [off|keep|casual|formal] [1|0 natural]
+        Rewrite rewrite{argc < 4 || std::strcmp(argv[3], "0") != 0, argc > 2 ? argv[2] : "off"};
+        if (argc > 4) {  // [developer flags: any of d (on), c (code), o (optimize)] [vocabulary]
+            rewrite.developer = std::strchr(argv[4], 'd');
+            rewrite.code = std::strchr(argv[4], 'c');
+            rewrite.optimize = std::strchr(argv[4], 'o');
+        }
+        if (argc > 5) rewrite.vocabulary = argv[5];
+        auto cleaned = clean_speech(raw, rewrite);
+        if (!cleaned) return 1;
+        proto::send(*cleaned);  // may span several lines
         return 0;
     }
     if (is(argc, argv, "--list-devices")) {

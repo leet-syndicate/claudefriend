@@ -64,6 +64,14 @@ pub struct DictationSettings {
     pub compute: Compute,
     /// Toggle mode: stop listening by itself when you stop speaking (and are not just thinking).
     pub auto_stop: bool,
+    /// Primes Whisper with technical terms and `dev_vocabulary`; runs locally.
+    pub developer_mode: bool,
+    /// Developer mode: Claude writes spoken identifiers, paths, commands and symbols as code.
+    pub dev_code: bool,
+    /// Developer mode: Claude tidies a dictated AI prompt, keeping every requirement.
+    pub dev_prompt: bool,
+    /// The user's own terms, one per line or comma separated.
+    pub dev_vocabulary: String,
     /// Whole-phrase commands such as "open settings" run instead of being typed.
     pub voice_commands: bool,
     /// Also "open Discord" / "close VS Code"; needs `voice_commands`.
@@ -74,7 +82,12 @@ pub struct DictationSettings {
     pub exclusive_mic: bool,
     /// e.g. `Ctrl+Shift+D`; the engine validates it and reports if another app owns it.
     pub hotkey: String,
-    pub ai_cleanup: bool,
+    /// Claude fixes grammar, punctuation and paragraphs before typing; sends the text to Anthropic.
+    pub ai_formatting: bool,
+    /// Style for `ai_formatting`: "keep", "casual" or "formal".
+    pub writing_style: String,
+    /// Claude rewrites the transcript into what was meant before it is typed; sends the text to Anthropic.
+    pub natural_speech: bool,
     /// Say this word to start listening (toggle-style, stops by itself); empty = off.
     pub buzzword: String,
     /// How long a pause must be before auto-stop ends the recording: "quick", "balanced" or "patient".
@@ -92,12 +105,18 @@ impl Default for DictationSettings {
             output: OutputLanguage::default(),
             compute: Compute::default(),
             auto_stop: false,
+            developer_mode: false,
+            dev_code: false,
+            dev_prompt: false,
+            dev_vocabulary: String::new(),
             voice_commands: false,
             app_commands: false,
             microphone: None,
             exclusive_mic: false,
             hotkey: "Ctrl+Shift+D".into(),
-            ai_cleanup: false,
+            ai_formatting: false,
+            writing_style: "keep".into(),
+            natural_speech: false,
             buzzword: String::new(),
             auto_stop_speed: "balanced".into(),
             buzzword_match: "normal".into(),

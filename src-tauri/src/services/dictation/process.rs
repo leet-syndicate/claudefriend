@@ -129,6 +129,18 @@ impl Engine {
         self.send(&format!("compute\t{}", settings.compute.as_str()))?;
         self.send(&format!("commands\t{}", u8::from(settings.voice_commands)))?;
         self.send(&format!("appcommands\t{}", u8::from(settings.app_commands)))?;
+        self.send(&format!("natural\t{}", u8::from(settings.natural_speech)))?;
+        let format = if settings.ai_formatting {
+            pick(&settings.writing_style, &["casual", "keep", "formal"])
+        } else {
+            "off"
+        };
+        self.send(&format!("format\t{format}"))?;
+        let developer = settings.developer_mode;
+        self.send(&format!("developer\t{}", u8::from(developer)))?;
+        self.send(&format!("devcode\t{}", u8::from(developer && settings.dev_code)))?;
+        self.send(&format!("devprompt\t{}", u8::from(developer && settings.dev_prompt)))?;
+        self.send(&format!("vocabulary\t{}", vocabulary_line(&settings.dev_vocabulary)))?;
         self.send(&format!("autostop\t{}", u8::from(settings.auto_stop)))?;
         let buzzword: String = settings.buzzword.chars().filter(|c| !c.is_control()).collect();
         self.send(&format!("buzzword\t{}", buzzword.trim()))?;
@@ -198,6 +210,27 @@ fn safe_hotkey(combo: &str) -> &str {
         combo
     } else {
         "Ctrl+Shift+D"
+    }
+}
+
+/// One protocol line, capped: the text also ends up in a prompt.
+fn vocabulary_line(text: &str) -> String {
+    let terms: Vec<String> = text
+        .split(['\n', ','])
+        .map(|t| t.chars().filter(|c| !c.is_control() && !"<>".contains(*c)).collect::<String>())
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect();
+    terms.join(", ").chars().take(1500).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn vocabulary_is_one_clean_line() {
+        let line = super::vocabulary_line(" ClaudeFriend\r\nggml,\t,<x>\n\n");
+        assert_eq!(line, "ClaudeFriend, ggml, x");
+        assert_eq!(super::vocabulary_line(&"a".repeat(5000)).len(), 1500);
     }
 }
 

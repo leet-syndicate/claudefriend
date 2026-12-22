@@ -77,6 +77,7 @@ bool Transcriber::decode(const std::vector<float>& samples, int threads, const T
     params.language = options.language.c_str();  // "auto" detects it; the model is multilingual
     params.translate = options.translate;
     params.n_threads = threads;
+    if (!options.prompt.empty()) params.initial_prompt = options.prompt.c_str();
     params.print_progress = params.print_realtime = params.print_timestamps = params.print_special = false;
     params.no_context = true;
     params.no_timestamps = true;    // we only want the text

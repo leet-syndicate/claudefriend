@@ -17,3 +17,12 @@ std::wstring to_wide(const std::string& utf8) {
     MultiByteToWideChar(CP_UTF8, 0, utf8.data(), (int)utf8.size(), out.data(), size);
     return out;
 }
+
+std::wstring single_line(const std::wstring& text) {
+    std::wstring out;
+    for (wchar_t c : text) {
+        if (c != L'\n') out += c;
+        else if (!out.empty() && out.back() != L' ') out += L' ';
+    }
+    return out;
+}

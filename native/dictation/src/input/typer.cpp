@@ -93,7 +93,10 @@ bool paste(const std::wstring& text) {
 bool type_text(const std::string& utf8) {
     // Fails when the target runs as administrator (UIPI blocks injected input).
     std::wstring text = to_wide(utf8);
-    return focused_is_terminal() ? type_keys(text) : paste(text);
+    // In a terminal a typed newline is Enter and would send a half-finished message.
+    if (focused_is_terminal()) return type_keys(single_line(text));
+    for (size_t i = 0; (i = text.find(L'\n', i)) != std::wstring::npos; i += 2) text.insert(i, 1, L'\r');
+    return paste(text);
 }
 
 void wait_for_modifiers_released() {
