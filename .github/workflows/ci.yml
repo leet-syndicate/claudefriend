@@ -1,0 +1,23 @@
+# The file-length rule comes first: nothing else in CI or a release runs until it passes.
+# Give every job added here `needs: file-length`.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call: # release.yml runs this before it builds
+
+permissions:
+  contents: read
+
+jobs:
+  file-length:
+    name: Code files under 100 lines
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/check-lines.mjs

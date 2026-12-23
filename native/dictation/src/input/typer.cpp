@@ -6,6 +6,7 @@
 #include <string>
 
 #include "core/text.hpp"
+#include "input/clipboard.hpp"
 
 namespace {
 
@@ -34,38 +35,6 @@ bool focused_is_terminal() {
     return !wcscmp(name, L"CASCADIA_HOSTING_WINDOW_CLASS") || !wcscmp(name, L"ConsoleWindowClass");
 }
 
-std::wstring clipboard_text() {
-    std::wstring text;
-    if (OpenClipboard(nullptr)) {
-        if (HANDLE data = GetClipboardData(CF_UNICODETEXT)) {
-            if (auto* chars = static_cast<const wchar_t*>(GlobalLock(data))) {
-                text = chars;
-                GlobalUnlock(data);
-            }
-        }
-        CloseClipboard();
-    }
-    return text;
-}
-
-bool set_clipboard_text(const std::wstring& text) {
-    if (!OpenClipboard(nullptr)) return false;
-    EmptyClipboard();
-    size_t bytes = (text.size() + 1) * sizeof(wchar_t);
-    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
-    bool ok = false;
-    if (memory) {
-        if (void* dest = GlobalLock(memory)) {
-            memcpy(dest, text.c_str(), bytes);
-            GlobalUnlock(memory);
-            ok = SetClipboardData(CF_UNICODETEXT, memory) != nullptr;
-        }
-        if (!ok) GlobalFree(memory);  // the clipboard owns it only after success
-    }
-    CloseClipboard();
-    return ok;
-}
-
 bool type_keys(const std::wstring& text) {
     for (wchar_t unit : text) {
         if (!send_unit(unit)) return false;
@@ -78,7 +47,7 @@ bool type_keys(const std::wstring& text) {
 // shortcut: only text on the clipboard is restored afterwards (an image there would be lost).
 bool paste(const std::wstring& text) {
     std::wstring previous = clipboard_text();
-    if (!set_clipboard_text(text)) return false;
+    if (!set_clipboard_text(text)) return type_keys(text);  // clipboard stuck: type rather than lose the text
     key(VK_CONTROL, false);
     key('V', false);
     key('V', true);
@@ -101,5 +70,5 @@ bool type_text(const std::string& utf8) {
 
 void wait_for_modifiers_released() {
     auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
-    for (int i = 0; i < 300 && (down(VK_CONTROL) || down(VK_SHIFT) || down(VK_MENU)); ++i) Sleep(10);
+    for (int i = 0; i < 6000 && (down(VK_CONTROL) || down(VK_SHIFT) || down(VK_MENU)); ++i) Sleep(10);
 }

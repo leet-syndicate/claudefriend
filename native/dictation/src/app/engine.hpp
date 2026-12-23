@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include <chrono>
 #include <future>
 #include <memory>
@@ -7,9 +8,10 @@
 #include <vector>
 
 #include "app/auto_stop.hpp"
+#include "app/output_queue.hpp"
 #include "input/hotkey.hpp"
 #include "input/modifier_hook.hpp"
-#include "speech/cleanup.hpp"
+#include "speech/prompt.hpp"
 #include "audio/recorder.hpp"
 #include "speech/endpointer.hpp"
 #include "speech/transcriber.hpp"
@@ -34,6 +36,8 @@ private:
     void cancel();
     void process(const std::vector<float>& samples);
     void deliver(const std::string& text);  // run it as a voice command or type it
+    void write_out(const std::string& text);
+    bool mic_stalled(const Recorder& recorder);
     std::vector<float> stop_recording();
     bool hold_mode();
     void ensure_timer();
@@ -45,7 +49,8 @@ private:
     std::string model_path_, microphone_, buzzword_;
     bool exclusive_mic_ = false;  // listening keeps the microphone from other apps
     bool hold_mode_ = false, commands_enabled_ = false, app_commands_enabled_ = false, auto_stop_enabled_ = false;
-    Rewrite rewrite_;  // what Claude does to the transcript before it is typed
+    bool developer_ = false;  // prime Whisper with technical terms and vocabulary_
+    std::string vocabulary_;
     double auto_stop_scale_ = 1.0;  // multiplies every auto-stop wait: quick < 1 < patient
     size_t wake_tolerance_percent_ = 50;  // share of the buzzword letters that may be misheard
     TranscribeOptions options_;
@@ -73,4 +78,8 @@ private:
     ModifierHook modifier_hook_;  // watches a modifiers-only hotkey
     bool registered_ = false;
     bool held_ = false;  // the hotkey's key is physically down
+    std::atomic<bool> listening_{false};  // read by the output thread
+    size_t mic_samples_ = 0;  // audio received so far by the open recorder
+    std::chrono::steady_clock::time_point mic_heard_;
+    OutputQueue output_;
 };

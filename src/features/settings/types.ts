@@ -14,10 +14,6 @@ export interface DictationSettings {
   readonly autoStop: boolean;
   /** Local: primes speech recognition with technical terms and devVocabulary. */
   readonly developerMode: boolean;
-  /** Developer mode: Claude writes dictated identifiers, paths, commands and symbols as code. */
-  readonly devCode: boolean;
-  /** Developer mode: Claude tidies a dictated AI prompt, keeping every requirement. */
-  readonly devPrompt: boolean;
   /** The user's own terms, one per line or comma separated. */
   readonly devVocabulary: string;
   /** Whole-phrase commands such as "open settings" run instead of being typed. */
@@ -29,12 +25,6 @@ export interface DictationSettings {
   /** Hold the microphone exclusively while listening so other apps hear nothing. */
   readonly exclusiveMic: boolean;
   readonly hotkey: string;
-  /** Claude fixes grammar, punctuation and paragraphs; sends the text to Anthropic. */
-  readonly aiFormatting: boolean;
-  /** Writing style for aiFormatting. */
-  readonly writingStyle: "keep" | "casual" | "formal";
-  /** Claude rewrites the transcript into what was meant; sends the text to Anthropic. */
-  readonly naturalSpeech: boolean;
   /** Spoken word that starts listening (stops by itself); empty = off. */
   readonly buzzword: string;
   /** How long a pause must last before auto-stop ends the recording. */

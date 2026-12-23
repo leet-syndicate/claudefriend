@@ -20,23 +20,23 @@ you from writing something we cannot merge.
 
 ## Project layout
 
-| Path                    | What lives there                                                           |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `src/features/<name>/`  | React UI, one folder per feature (island, settings, dictation, usage, ...) |
-| `src-tauri/src/`        | Rust: `commands/` (thin Tauri commands), `services/` (logic), `windows/`   |
-| `native/dictation/src/` | C++ dictation engine: hotkey, microphone, Whisper, typing                  |
-| `plugin/`               | The Claude Code bridge plugin (Node, no dependencies)                      |
-| `assets/`               | Animations, icons and the bundled Nerd Font                                |
+| Path                    | What lives there                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `src/features/<name>/`  | React UI, one folder per feature, split into `components/` and `hooks/`           |
+| `src-tauri/src/`        | Rust: `commands/` (thin Tauri commands), `services/<domain>/` (logic), `windows/` |
+| `native/dictation/src/` | C++ dictation engine: hotkey, microphone, Whisper, typing                         |
+| `plugin/`               | The Claude Code bridge plugin (Node, no dependencies)                             |
+| `assets/`               | Animations, icons and the bundled Nerd Font                                       |
 
 Data flows one way: the UI calls a Tauri command, Rust owns state and settings, and the C++
 engine receives settings as simple tab-separated lines on stdin.
 
 ## Before you open a pull request
 
-All of these must pass; reviewers will run them (there is no CI on pull requests yet).
+All of these must pass; reviewers will run them (CI checks only file length so far).
 
 ```
-pnpm check                              # typecheck + lint + format check
+pnpm check                              # typecheck, lint, format, file length
 cd src-tauri && cargo clippy            # when you touched Rust
 pnpm native:build                       # when you touched native/dictation, then run the
                                         # engine's --selftest and extend it for new logic
@@ -49,6 +49,8 @@ through the checks, and say in the PR what you tried.
 
 ### Keep it small
 
+- **Code files stay under 100 lines** (not configuration or `plugin/`). `pnpm check` and the
+  first CI job enforce it; split by responsibility, not by cutting a file in half.
 - **Solve the problem asked, with the smallest change that fully works.** Do not add options,
   abstractions or "for later" code nobody asked for.
 - **Reuse what exists** (a helper, a component, a pattern) before writing something new.
@@ -64,8 +66,8 @@ through the checks, and say in the PR what you tried.
 - New logic with a branch, loop or parser gets a test or self-check (TypeScript has none yet:
   put pure logic in plain functions so it can be tested; C++ goes in `selftest.cpp`).
 - A new setting must be wired end to end: type in `src/features/settings/types.ts`, field with
-  a default in `src-tauri/src/services/settings.rs`, a row in the settings UI, and (for
-  dictation) the engine command in `process.rs` and `engine.cpp`. Unknown or missing values
+  a default in `src-tauri/src/services/settings/dictation.rs`, a row in `features/settings/sections/`, and (for
+  dictation) the engine command in `dictation/configure.rs` and `engine.cpp`. Unknown or missing values
   must fall back to a safe default so old `settings.json` files keep working.
 
 ### TypeScript and React
@@ -103,7 +105,9 @@ through the checks, and say in the PR what you tried.
 
 ### Privacy is a feature
 
-- Everything runs locally. **Do not add telemetry, analytics or any network call** that sends
+- Everything runs locally. **Never send audio or dictated text off the computer, and never
+  call an AI service with it**, not even as an off-by-default option.
+- **Do not add telemetry, analytics or any network call** that sends
   user data. The only network use is the update check, Claude usage and the contributors list.
 - **Never log or display what the user said**, or Claude credentials. Log counts, sizes and
   timings (see the `buzzword check:` log line).

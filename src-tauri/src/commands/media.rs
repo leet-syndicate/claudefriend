@@ -12,7 +12,10 @@ pub async fn is_media_playing() -> bool {
         .unwrap_or(false);
     let ms = started.elapsed().as_millis();
     if ms > 250 {
-        devlog::log("media", format!("is_media_playing took {ms} ms (playing={playing})"));
+        devlog::log(
+            "media",
+            format!("is_media_playing took {ms} ms (playing={playing})"),
+        );
     }
     playing
 }

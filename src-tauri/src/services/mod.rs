@@ -1,12 +1,7 @@
-pub mod capabilities;
-pub mod credentials;
 pub mod devlog;
 pub mod dictation;
 pub mod media;
-pub mod microphones;
 pub mod settings;
 pub mod updater;
 pub mod usage;
-pub mod usage_cache;
-pub mod usage_error;
 pub mod voice_commands;

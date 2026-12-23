@@ -5,7 +5,7 @@ mod windows;
 use services::dictation::DictationService;
 use services::settings;
 use services::updater::UpdateState;
-use services::usage_cache::UsageCache;
+use services::usage::UsageCache;
 use tauri::Manager;
 use windows::hit_area::{spawn_click_through, HitArea};
 
@@ -44,7 +44,10 @@ pub fn run() {
             services::devlog::spawn_watchdog(app.handle().clone());
             // Off the main thread: starting the engine can wait on a model download.
             let handle = app.handle().clone();
-            std::thread::spawn(move || restore_dictation(&handle));
+            std::thread::spawn(move || {
+                restore_dictation(&handle);
+                DictationService::supervise(handle);
+            });
             services::updater::spawn_background_check(app.handle().clone());
             Ok(())
         })
@@ -59,10 +62,15 @@ fn restore_dictation(app: &tauri::AppHandle) {
     };
     let dictation = settings::load(&path).dictation;
     let started = std::time::Instant::now();
-    let result = app.state::<DictationService>().apply(app, &dictation);
+    let result = app.state::<DictationService>().restore(app, &dictation);
     services::devlog::log(
         "startup",
-        format!("restore dictation (enabled={}): {:?} in {} ms (background thread)", dictation.enabled, result, started.elapsed().as_millis()),
+        format!(
+            "restore dictation (enabled={}): {:?} in {} ms (background thread)",
+            dictation.enabled,
+            result,
+            started.elapsed().as_millis()
+        ),
     );
     if let Err(message) = result {
         eprintln!("dictation hotkey unavailable: {message}");

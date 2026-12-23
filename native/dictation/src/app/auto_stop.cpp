@@ -17,7 +17,6 @@ constexpr double kQuickFinishedSeconds = 0.8;
 constexpr double kPatienceSeconds = 5.0;    // you sounded unfinished: wait this long in total
 constexpr double kFallbackSeconds = 1.5;    // the check could not run: plain silence timeout
 constexpr double kNoSpeechSeconds = 8.0;    // nothing was said at all: give up
-constexpr unsigned long long kMinFreeMb = 700;
 
 }  // namespace
 
@@ -34,30 +33,6 @@ void AutoStop::begin(const std::string& model, const TranscribeOptions& options,
     ++generation_;
     last_log_ = 0;
     log_line("auto-stop: listening");
-}
-
-void AutoStop::wait() {
-    if (pending_.valid()) pending_.wait();
-}
-
-std::optional<std::string> AutoStop::take_transcript() {
-    wait();
-    if (!decided_ || !transcript_) return std::nullopt;
-    return std::exchange(transcript_, std::nullopt);
-}
-
-void AutoStop::start_check(const std::vector<float>& audio) {
-    checked_ = true;
-    log_line("auto-stop: pause, checking what was said");
-    if (sys::free_memory_mb() < kMinFreeMb) return;  // falls back to the plain timeout
-    int threads = sys::plan_transcription().threads;
-    // The check works on a copy, so the microphone keeps recording while Whisper runs.
-    pending_ = std::async(std::launch::async, [this, copy = audio, threads, generation = generation_] {
-        Check check{{}, false, generation};
-        std::string error;
-        check.ok = transcriber_.run(model_, copy, threads, options_, check.text, error);
-        return check;
-    });
 }
 
 AutoStop::Action AutoStop::tick(const std::vector<float>& audio) {
