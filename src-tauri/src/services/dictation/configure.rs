@@ -2,11 +2,12 @@ use std::time::Duration;
 
 use super::engine::Engine;
 use super::sanitize::{pick, safe_hotkey, safe_language, vocabulary_line};
+use crate::services::ai::Rewrite;
 use crate::services::settings::{DictationSettings, OutputLanguage};
 
 impl Engine {
     /// Registers the hotkey; fails with the engine's reason if another app owns it.
-    pub fn enable(&mut self, settings: &DictationSettings) -> Result<(), String> {
+    pub fn enable(&mut self, settings: &DictationSettings, ai_ready: bool) -> Result<(), String> {
         let microphone = settings.microphone.as_deref().unwrap_or("");
         self.send(&format!("mic\t{microphone}"))?;
         self.send(&format!("exclusive\t{}", u8::from(settings.exclusive_mic)))?;
@@ -20,7 +21,10 @@ impl Engine {
         self.send(&format!("compute\t{}", settings.compute.as_str()))?;
         self.send(&format!("commands\t{}", u8::from(settings.voice_commands)))?;
         self.send(&format!("appcommands\t{}", u8::from(settings.app_commands)))?;
+        let ai = Rewrite::from(settings).on() && ai_ready;
+        self.send(&format!("rewrite\t{}", u8::from(ai)))?;
         let developer = settings.developer_mode;
+        self.send(&format!("limit\t{}", settings.ai.limit_minutes))?;
         self.send(&format!("developer\t{}", u8::from(developer)))?;
         self.send(&format!(
             "vocabulary\t{}",

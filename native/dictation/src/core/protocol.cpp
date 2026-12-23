@@ -24,4 +24,10 @@ void error(const std::string& message) {
 
 void command(const std::string& id) { send("command\t" + id); }
 
+void rewrite(const std::string& transcript) {
+    std::string clean = transcript;
+    std::replace_if(clean.begin(), clean.end(), [](char c) { return c == '\n' || c == '\r' || c == '\t'; }, ' ');
+    send("rewrite\t" + clean);
+}
+
 }  // namespace proto

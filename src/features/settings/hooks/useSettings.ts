@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAiModels } from "../../ai/hooks/useAiModels";
+import type { AiSettings } from "../../ai/types";
+import { useCloud } from "./useCloud";
 import { getCapabilities, getSettings, listMicrophones, saveSettings } from "../api";
 import type {
   Capabilities,
@@ -15,8 +18,16 @@ function message(error: unknown): string {
 export function useSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [microphones, setMicrophones] = useState<Microphone[]>([]);
-  const [capabilities, setCapabilities] = useState<Capabilities>({ gpu: null });
+  const [capabilities, setCapabilities] = useState<Capabilities>({
+    gpu: null,
+    vramMb: 0,
+    ramMb: 0,
+  });
   const [error, setError] = useState<string | null>(null);
+  const local = useAiModels();
+  const cloud = useCloud(settings?.dictation.ai.cloud);
+  // AI settings unlock with a downloaded model or an agreed cloud.
+  const ai = { ...local, ready: local.ready || cloud.ready };
 
   useEffect(() => {
     getSettings()
@@ -50,11 +61,29 @@ export function useSettings() {
       update((s) => ({ ...s, dictation: { ...s.dictation, ...patch } })),
     [update],
   );
+  const updateAi = useCallback(
+    (patch: Partial<AiSettings>) =>
+      update((s) => ({
+        ...s,
+        dictation: { ...s.dictation, ai: { ...s.dictation.ai, ...patch } },
+      })),
+    [update],
+  );
   const updateIsland = useCallback(
     (patch: Partial<IslandSettings>) =>
       update((s) => ({ ...s, island: { ...s.island, ...patch } })),
     [update],
   );
 
-  return { settings, microphones, capabilities, error, updateDictation, updateIsland };
+  return {
+    settings,
+    microphones,
+    capabilities,
+    ai,
+    cloud,
+    error,
+    updateAi,
+    updateDictation,
+    updateIsland,
+  };
 }

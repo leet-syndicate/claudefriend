@@ -5,19 +5,23 @@ mod devices;
 mod engine;
 mod model;
 mod relay;
+mod rewriter;
 mod sanitize;
+mod start;
 mod state;
 mod supervisor;
 
 use std::sync::{Mutex, MutexGuard};
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
+use crate::services::ai::AiService;
 use crate::services::settings::DictationSettings;
 pub use capabilities::{detect, Capabilities};
 pub use command::command;
 pub use devices::{list_input_devices, Microphone};
 use engine::Engine;
+use start::start;
 
 /// Runs the C++ dictation engine (hotkey, microphone, Whisper, typing) as a child
 /// process while dictation is enabled, and relays its state to the UI.
@@ -44,6 +48,7 @@ impl DictationService {
             if let Some(engine) = slot.engine.take() {
                 engine.shutdown();
             }
+            app.state::<AiService>().stop();
             return Ok(());
         }
         start(app, &mut slot.engine, settings)?;
@@ -51,33 +56,22 @@ impl DictationService {
         Ok(())
     }
 
+    /// The settings dictation is running with.
+    pub(super) fn settings(&self) -> Option<DictationSettings> {
+        self.slot().wanted.clone()
+    }
+
+    /// After a model was installed or removed: tell the engine and (un)load it.
+    pub fn refresh(&self, app: &AppHandle) -> Result<(), String> {
+        match self.settings() {
+            Some(settings) => self.apply(app, &settings),
+            None => Ok(()),
+        }
+    }
+
     /// At launch: wanted even if this first start fails.
     pub fn restore(&self, app: &AppHandle, settings: &DictationSettings) -> Result<(), String> {
         self.slot().wanted = settings.enabled.then(|| settings.clone());
         self.apply(app, settings)
     }
-}
-
-/// Sends the settings to a running engine, spawning one first if needed.
-fn start(
-    app: &AppHandle,
-    slot: &mut Option<Engine>,
-    settings: &DictationSettings,
-) -> Result<(), String> {
-    if slot.as_mut().is_some_and(|e| !e.is_healthy()) {
-        if let Some(engine) = slot.take() {
-            engine.shutdown();
-        }
-    }
-    let engine = match slot {
-        Some(engine) => engine,
-        None => slot.insert(Engine::spawn(app)?),
-    };
-    let result = engine.enable(settings);
-    if result.is_err() {
-        if let Some(engine) = slot.take() {
-            engine.shutdown();
-        }
-    }
-    result
 }

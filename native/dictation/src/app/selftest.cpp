@@ -1,7 +1,10 @@
+#include "app/long_take.hpp"
 #include "app/selftest.hpp"
+#include "app/silence.hpp"
 
 #include <iostream>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -31,6 +34,20 @@ int run_selftest() {
     check(looks_finished(""), "utterance: nothing said is finished");
 
     check(single_line(L"One.\n\nTwo.") == L"One. Two.", "typing: a terminal gets one line");
+
+    check(unescape("a\\nb C:\\\\new") == "a\nb C:\\new", "protocol: newlines and backslashes survive");
+
+    std::vector<float> speech(16000 * 10, 0.2f);
+    std::fill(speech.begin() + 16000 * 6, speech.begin() + 16000 * 7, 0.0f);
+    size_t cut = quiet_cut(speech, 16000 * 4, 16000 * 9);
+    check(cut > 16000 * 6 && cut < 16000 * 7, "long take: cuts in the pause");
+
+    SilenceWatch watch, gone;
+    check(gone.lost() && !gone.lost(), "mic: a lost device is reported once");
+    std::vector<float> muted(SilenceWatch::kSamples, 0.0f), noise(160, 0.0005f);
+    check(!watch.feed(muted.data(), muted.data() + muted.size() - 1), "mic: a short gap is not muted");
+    check(watch.feed(muted.data(), muted.data() + muted.size()) && watch.silent, "mic: exact silence is muted");
+    check(watch.feed(noise.data(), noise.data() + noise.size()) && !watch.silent, "mic: room noise clears it");
 
     std::string hint = whisper_prompt("ClaudeFriend, ggml");
     check(hint.ends_with("ClaudeFriend, ggml."), "developer: own vocabulary comes last in the Whisper hint");

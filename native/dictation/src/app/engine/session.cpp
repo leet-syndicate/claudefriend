@@ -1,4 +1,5 @@
 #include "app/engine.hpp"
+#include "app/engine/messages.hpp"
 #include "audio/devices.hpp"
 #include "core/log.hpp"
 #include "core/protocol.hpp"
@@ -29,6 +30,7 @@ void Engine::begin(bool wake) {
     mic_heard_ = std::chrono::steady_clock::now();
     started_ = std::chrono::steady_clock::now();
     auto_session_ = automatic;
+    take_.begin(model, options);
     if (auto_session_) auto_stop_.begin(model, options, wake, scale);
     proto::state("listening");
 }
@@ -44,6 +46,7 @@ void Engine::cancel() {
     held_ = false;
     auto_session_ = false;
     auto_stop_.wait();
+    take_.reset();
     drop_wake_check();
     wake_recorder_.reset();
     if (recorder_) {
@@ -61,7 +64,17 @@ void Engine::finish() {
     auto_stop_.wait();  // the transcriber is free again once a running check is done
     std::optional<std::string> checked = auto_session_ ? auto_stop_.take_transcript() : std::nullopt;
     auto_session_ = false;
-    if (checked) {
+    if (take_.started()) {  // a long recording: most of it is transcribed already
+        proto::state("transcribing");
+        std::string error;
+        auto answer_pings = [] {  // or the app would take a long finish for a hang and restart the engine
+            MSG msg;
+            while (PeekMessageW(&msg, nullptr, kPing, kPing, PM_REMOVE)) proto::send("pong");
+        };
+        std::string text = take_.finish(samples, checked, answer_pings, error);
+        deliver(text);
+        if (!error.empty()) proto::error("Part of that recording couldn't be transcribed: " + error);
+    } else if (checked) {
         proto::state("transcribing");
         deliver(*checked);  // the pause check already transcribed exactly this audio
     } else {

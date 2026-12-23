@@ -1,3 +1,5 @@
+import type { AiSettings } from "../ai/types";
+
 export type DictationMode = "toggle" | "hold";
 /** Whisper can only translate into English. */
 export type OutputLanguage = "original" | "english";
@@ -14,6 +16,18 @@ export interface DictationSettings {
   readonly autoStop: boolean;
   /** Local: primes speech recognition with technical terms and devVocabulary. */
   readonly developerMode: boolean;
+  /** Developer mode: the local AI writes dictated identifiers, paths and commands as code. */
+  readonly devCode: boolean;
+  /** Developer mode: the local AI tidies a dictated AI prompt. */
+  readonly devPrompt: boolean;
+  /** The local AI fixes grammar, punctuation and paragraphs. */
+  readonly aiFormatting: boolean;
+  readonly writingStyle: "keep" | "casual" | "formal";
+  /** The local AI rewrites the transcript into what was meant. */
+  readonly naturalSpeech: boolean;
+  /** Id of the chosen downloaded model. */
+  readonly aiModel: string;
+  readonly ai: AiSettings;
   /** The user's own terms, one per line or comma separated. */
   readonly devVocabulary: string;
   /** Whole-phrase commands such as "open settings" run instead of being typed. */
@@ -52,4 +66,6 @@ export interface Microphone {
 export interface Capabilities {
   /** Name of the GPU the engine can use, or null when this build is CPU-only. */
   readonly gpu: string | null;
+  readonly vramMb: number;
+  readonly ramMb: number;
 }

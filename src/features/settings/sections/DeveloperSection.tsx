@@ -2,9 +2,10 @@ import { SettingRow } from "../components/controls/SettingRow";
 import { Toggle } from "../components/controls/Toggle";
 import { Dropdown } from "../components/controls/Dropdown";
 import { VocabularyInput } from "../components/fields/VocabularyInput";
+import { DeveloperAiRows } from "./DeveloperAiRows";
 import type { SectionProps } from "./types";
 
-export function DeveloperSection({ ctx }: SectionProps) {
+export function DeveloperSection({ ctx, open }: SectionProps) {
   const d = ctx.settings?.dictation;
   const { updateDictation } = ctx;
   if (!d) return null;
@@ -23,6 +24,7 @@ export function DeveloperSection({ ctx }: SectionProps) {
         />
       </SettingRow>
       <Dropdown open={d.developerMode}>
+        <DeveloperAiRows ctx={ctx} open={open} />
         <VocabularyInput
           key={d.devVocabulary}
           value={d.devVocabulary}

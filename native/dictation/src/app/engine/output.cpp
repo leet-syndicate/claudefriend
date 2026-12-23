@@ -34,17 +34,20 @@ void Engine::process(const std::vector<float>& samples) {
 }
 
 void Engine::deliver(const std::string& text) {
-    bool commands, apps;
+    bool commands, apps, rewrite;
     {
         std::lock_guard guard(lock_);
         commands = commands_enabled_;
         apps = app_commands_enabled_;
+        rewrite = rewrite_;
     }
     if (auto command = commands && !text.empty() ? match_command(text, apps) : std::nullopt) {
         proto::command(*command);  // the app runs it; nothing is typed
         proto::state("idle");
     } else if (text.empty()) {
         proto::state("idle");
+    } else if (rewrite) {
+        proto::rewrite(text);  // comes back as a "type" line
     } else {
         output_.push([this, text] { write_out(text); });
     }

@@ -7,6 +7,7 @@ namespace sys {
 int physical_cores();                   // real cores, not hyper-threads
 double cpu_load();                      // 0..1 system-wide, recent
 unsigned long long free_memory_mb();
+unsigned long long total_memory_mb();
 
 struct Budget {
     int threads;      // more on strong hardware, fewer while the PC is busy

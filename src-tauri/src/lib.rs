@@ -2,6 +2,7 @@ mod commands;
 mod services;
 mod windows;
 
+use services::ai::AiService;
 use services::dictation::DictationService;
 use services::settings;
 use services::updater::UpdateState;
@@ -15,9 +16,18 @@ pub fn run() {
         .manage(HitArea::default())
         .manage(UsageCache::default())
         .manage(DictationService::default())
+        .manage(AiService::default())
         .manage(UpdateState::default())
         .invoke_handler(tauri::generate_handler![
             commands::set_island_hit_area,
+            commands::ai_list::list_ai_models,
+            commands::ai::download_ai_model,
+            commands::ai::cancel_ai_download,
+            commands::ai::remove_ai_model,
+            commands::ai::benchmark_ai_model,
+            commands::cloud::cloud_status,
+            commands::cloud::set_cloud_key,
+            commands::cloud::list_cloud_models,
             commands::activity::get_activity,
             services::devlog::dev_log,
             services::devlog::ui_heartbeat,

@@ -6,9 +6,7 @@
 
 namespace {
 
-constexpr auto kMicStall = std::chrono::seconds(3);  // no new audio for this long: the device is dead
 constexpr UINT kTickMs = 20;  // drains the microphone and watches for key release
-constexpr auto kMaxListening = std::chrono::seconds(120);
 
 }  // namespace
 
@@ -35,6 +33,7 @@ void Engine::log_health() {
                  seconds(kernel) + seconds(user), recorder_ != nullptr, wake_recorder_ != nullptr, wake_check_.valid(), wake_checks_,
                  wake_skipped_);
         log_line(line);
+        if (silence_.silent) proto::send("mic\tsilent");  // repeated: the island may have loaded late
     }
 }
 
@@ -43,9 +42,14 @@ void Engine::on_tick() {
     if (recorder_) {
         recorder_->poll();
         if (mic_stalled(*recorder_)) {
-            cancel();
-            proto::error("The microphone stopped sending audio. Try again.");
+            finish();  // never throw away what was already said
+            proto::error("The microphone stopped sending audio. Typed what was captured.");
             return;
+        }
+        if (size_t done = take_.tick(recorder_->samples())) {
+            recorder_->discard(done);
+            auto_stop_.discard(done);
+            mic_samples_ -= done < mic_samples_ ? done : mic_samples_;
         }
         if (auto_session_) {
             AutoStop::Action action = auto_stop_.tick(recorder_->samples());
@@ -57,7 +61,11 @@ void Engine::on_tick() {
         held_ = false;
         if (hold_mode() && recorder_) finish();
     }
-    if (recorder_ && std::chrono::steady_clock::now() - started_ > kMaxListening) finish();
+    int limit = limit_minutes_;  // off unless the user set one
+    if (recorder_ && limit && std::chrono::steady_clock::now() - started_ > std::chrono::minutes(limit)) {
+        finish();
+        proto::error("Stopped at your " + std::to_string(limit) + " minute limit.");
+    }
     if (!recorder_) {
         if (wake_check_.valid()) {
             if (wake_check_.wait_for(std::chrono::seconds(0)) == std::future_status::ready && wake_check_.get()) begin(true);
@@ -70,13 +78,4 @@ void Engine::on_tick() {
         KillTimer(nullptr, timer_);
         timer_ = 0;
     }
-}
-
-bool Engine::mic_stalled(const Recorder& recorder) {
-    auto now = std::chrono::steady_clock::now();
-    if (recorder.samples().size() != mic_samples_) {
-        mic_samples_ = recorder.samples().size();
-        mic_heard_ = now;
-    }
-    return now - mic_heard_ > kMicStall;
 }

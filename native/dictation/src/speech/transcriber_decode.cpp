@@ -23,7 +23,7 @@ bool Transcriber::decode(const std::vector<float>& samples, int threads, const T
     if (!options.prompt.empty()) params.initial_prompt = options.prompt.c_str();
     params.print_progress = params.print_realtime = params.print_timestamps = params.print_special = false;
     params.no_context = true;
-    params.no_timestamps = true;    // we only want the text
+    params.no_timestamps = false;   // without timestamps Whisper can stop early and drop the last sentence
     params.temperature_inc = 0.0f;  // no slow re-decoding at higher temperatures
     params.greedy.best_of = 1;
 

@@ -75,12 +75,6 @@ double cpu_load() {
     return load;
 }
 
-unsigned long long free_memory_mb() {
-    MEMORYSTATUSEX status{};
-    status.dwLength = sizeof(status);
-    return GlobalMemoryStatusEx(&status) ? status.ullAvailPhys / (1024 * 1024) : 0;
-}
-
 Budget plan_transcription() {
     double load = cpu_load();
     int most = std::clamp(physical_cores(), 1, kMaxThreads);

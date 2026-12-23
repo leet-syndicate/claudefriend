@@ -25,7 +25,7 @@ std::optional<GpuInfo> best_gpu() {
         size_t free_memory = 0, total_memory = 0;
         ggml_backend_dev_memory(device, &free_memory, &total_memory);
         if (!best || total_memory > best_memory) {
-            best = GpuInfo{gpu_index, ggml_backend_dev_description(device)};
+            best = GpuInfo{gpu_index, ggml_backend_dev_description(device), total_memory / (1024 * 1024)};
             best_memory = total_memory;
         }
         ++gpu_index;

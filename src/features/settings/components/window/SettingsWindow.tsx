@@ -8,6 +8,7 @@ export function SettingsWindow() {
   const ctx = useSettings();
   const [section, setSection] = useState(FIRST_SECTION);
   const Body = section.Body;
+  const open = (id: string) => setSection(SECTIONS.find((s) => s.id === id) ?? section);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -55,7 +56,7 @@ export function SettingsWindow() {
           </h1>
           <p className="mt-1 text-xs text-white/45">{section.intro}</p>
           <div className="mt-5">
-            <Body ctx={ctx} />
+            <Body ctx={ctx} open={open} />
           </div>
           {ctx.error && <p className="mt-4 text-xs text-red-400">{ctx.error}</p>}
         </main>

@@ -1,8 +1,11 @@
 import { useClaudeUsage } from "../../claude-usage/hooks/useClaudeUsage";
 import { useDictationState } from "../../dictation/hooks/useDictationState";
+import { useMicSilent } from "../../dictation/hooks/useMicSilent";
 import { Collapsed } from "./Collapsed";
+import { DownloadPercent } from "./DownloadPercent";
 import { Expanded } from "./Expanded";
 import { Flare } from "./Flare";
+import { MicWarning } from "./MicWarning";
 import { SettingsButton } from "./SettingsButton";
 import { COLLAPSED, EXPANDED, TRANSITION_MS } from "../sizes";
 import { useIsland } from "../hooks/useIsland";
@@ -11,6 +14,7 @@ export function Island() {
   const { expanded, frame, toggle, view } = useIsland();
   const usage = useClaudeUsage(expanded);
   const dictation = useDictationState();
+  const micSilent = useMicSilent();
   const size = expanded ? EXPANDED : COLLAPSED;
 
   return (
@@ -50,6 +54,8 @@ export function Island() {
           </div>
         </button>
         <SettingsButton visible={expanded} />
+        <MicWarning expanded={expanded} silent={micSilent} />
+        <DownloadPercent expanded={expanded} />
       </div>
     </div>
   );

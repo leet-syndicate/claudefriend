@@ -1,3 +1,5 @@
+mod ai;
+mod cloud;
 mod dictation;
 mod island;
 mod options;
@@ -8,6 +10,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+pub use cloud::CloudSettings;
 pub use dictation::DictationSettings;
 pub use island::IslandSettings;
 pub use options::OutputLanguage;

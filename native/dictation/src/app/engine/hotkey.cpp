@@ -55,6 +55,7 @@ void Engine::set_enabled(bool enable) {
     drop_wake_check();
     wake_recorder_.reset();  // the microphone or buzzword may have changed
     wake_retry_ = {};
+    reset_silence();
     if (!enable) return;
     proto::send("ack\tenable\tok");
     update_wake();

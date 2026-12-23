@@ -105,8 +105,9 @@ through the checks, and say in the PR what you tried.
 
 ### Privacy is a feature
 
-- Everything runs locally. **Never send audio or dictated text off the computer, and never
-  call an AI service with it**, not even as an off-by-default option.
+- Everything runs locally, AI included (`src-tauri/src/services/ai/`). **Never send audio or
+  dictated text off the computer**, with one exception: the cloud feature (`services/ai/cloud/`),
+  which sends text only, is off until the user agrees to it, and never runs without a local fallback path.
 - **Do not add telemetry, analytics or any network call** that sends
   user data. The only network use is the update check, Claude usage and the contributors list.
 - **Never log or display what the user said**, or Claude credentials. Log counts, sizes and

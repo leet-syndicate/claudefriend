@@ -5,6 +5,7 @@
 struct GpuInfo {
     int index;         // among GPU devices, which is what whisper's gpu_device expects
     std::string name;
+    size_t memory_mb;  // dedicated graphics memory; integrated GPUs are not listed
 };
 
 // Loads the compute backend DLLs next to the exe. Call once at startup, before any model use.

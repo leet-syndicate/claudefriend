@@ -21,9 +21,32 @@ Updates arrive by themselves: an orange dot appears on the cog, and **Settings >
 ## Set up dictation
 
 Dictation runs in a separate native engine and a local Whisper model. Your voice and the
-transcribed text never leave your computer, and no AI service is involved.
+transcribed text stay on your computer unless you turn on the optional cloud (below).
 **Developer mode** (Settings > Developer) improves technical terms and your own vocabulary,
 also locally.
+
+**AI text editing (optional).** Natural speech understanding, AI formatting, spoken code and
+prompt optimization and prompt compression need a model. Download one under **Settings > AI models** (0.5 to 5.7 GB,
+plus the 31 MB [llama.cpp](https://github.com/ggml-org/llama.cpp) runtime the first time; the
+models are Apache-2.0 Qwen and Gemma models). It runs on your PC, and you
+can uninstall it on the same page. **Test speed** shows each model's tokens per second on your
+PC. The same page offers bigger or smaller speech models (60 to 574 MB).
+
+**Long recordings.** There is no time or length limit unless you set one (General > Time limit).
+Speech is transcribed in pieces while you talk. With **Stop automatically** on, a pause after a
+finished sentence still ends the recording; turn it off for long sessions, and pick your spoken
+language instead of "auto".
+
+**Cloud (optional, off by default).** Under **Settings > Cloud** you can have Claude, OpenAI,
+OpenRouter, Groq or another OpenAI-compatible server edit or compress your text. Nothing is sent
+until you agree; then the text and your developer vocabulary go to that address, billed by the
+provider. Audio is never sent. Your API key is kept in Windows Credential Manager. You can choose
+how many tokens to spend and set a monthly limit; if the cloud fails or the limit is reached, a
+local model takes over, or the text is typed as spoken.
+
+While dictation is on, the microphone stays open so ClaudeFriend can warn you the moment it is
+muted (Windows shows its microphone icon). That audio is checked in memory, never saved and
+never sent anywhere.
 
 1. Open **Settings > Dictation** and switch **Enable dictation** on. The first time, the
    speech model (about 190 MB) is downloaded.

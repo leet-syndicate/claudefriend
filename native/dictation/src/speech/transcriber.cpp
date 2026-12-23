@@ -25,6 +25,7 @@ Transcriber::~Transcriber() {
 }
 
 bool Transcriber::load(const std::string& model_path, bool gpu, std::string& error) {
+    std::lock_guard guard(lock_);
     gpu = gpu && !gpu_broken_;
     if (context_ && loaded_path_ == model_path && loaded_gpu_ == gpu) return true;
     if (context_) whisper_free(context_);
@@ -53,6 +54,7 @@ bool Transcriber::run(const std::string& model_path, const std::vector<float>& s
                       const TranscribeOptions& options, std::string& text, std::string& error) {
     text.clear();
     if (is_silence(samples)) return true;
+    std::lock_guard guard(lock_);
     bool use_gpu = options.gpu && !gpu_broken_;
     if (!load(model_path, use_gpu, error) || !decode(samples, threads, options, text, error)) return false;
     if (!use_gpu || !text.empty()) return true;

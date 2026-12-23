@@ -1,4 +1,6 @@
 import { AboutSection } from "./AboutSection";
+import { AiModelsSection } from "./AiModelsSection";
+import { CloudSection } from "./CloudSection";
 import { CommandsSection } from "./CommandsSection";
 import { DeveloperSection } from "./DeveloperSection";
 import { DictationSection } from "./DictationSection";
@@ -40,6 +42,22 @@ export const SECTIONS: readonly Section[] = [
     intro:
       "Understands developer language: terms, identifiers, paths and commands. It types what you say and never writes code for you.",
     Body: DeveloperSection,
+  },
+  {
+    id: "models",
+    label: "AI models",
+    icon: "\uf2db",
+    intro:
+      "Optional AI text editing that runs on this computer. Download, switch or remove models.",
+    Body: AiModelsSection,
+  },
+  {
+    id: "cloud",
+    label: "Cloud",
+    icon: "\uf0c2",
+    intro:
+      "Optional: have a server edit your text instead of this PC. Off until you agree.",
+    Body: CloudSection,
   },
   {
     id: "island",

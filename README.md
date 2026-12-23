@@ -20,11 +20,11 @@ small pill at the top of your screen.
 
 ## What it does
 
-|  Title                                                                                                            | Description                                                                                              |
-| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| <img src="assets/Anims/working/thinking/full.gif" width="96" alt="Claude thinking"><br>**Shows what Claude does** | A small animation that matches what Claude Code is doing: thinking, git push, tests, builds, limits, ... |
-| <img src="assets/Anims/idle/idle_coffee/full.gif" width="96" alt="Claude with coffee"><br>**Tracks your usage**   | Click the pill to expand it and see your 5-hour and 7-day Claude usage limits at a glance.               |
-| <img src="assets/Anims/special/celebrate/full.gif" width="96" alt="Claude celebrating"><br>**Types what you say** | Press a hotkey or say a buzzword and speak. Local Whisper types it into any app. Nothing leaves your PC, unless you turn on one of the AI text features. |
+| Title                                                                                                             | Description                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="assets/Anims/working/thinking/full.gif" width="96" alt="Claude thinking"><br>**Shows what Claude does** | A small animation that matches what Claude Code is doing: thinking, git push, tests, builds, limits, ...                                                    |
+| <img src="assets/Anims/idle/idle_coffee/full.gif" width="96" alt="Claude with coffee"><br>**Tracks your usage**   | Click the pill to expand it and see your 5-hour and 7-day Claude usage limits at a glance.                                                                  |
+| <img src="assets/Anims/special/celebrate/full.gif" width="96" alt="Claude celebrating"><br>**Types what you say** | Press a hotkey or say a buzzword and speak. Local Whisper types it into any app. Nothing leaves your PC unless you turn on the optional cloud text editing. |
 
 Plus voice commands ("open Discord", "expand"), any spoken language with optional translation
 to English, GPU acceleration, and automatic updates.

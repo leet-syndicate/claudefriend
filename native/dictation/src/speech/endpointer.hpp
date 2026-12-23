@@ -11,6 +11,10 @@
 class Endpointer {
 public:
     void update(const std::vector<float>& audio);  // call as the recording grows
+    void discard(size_t count) {  // the recording dropped its first `count` samples
+        examined_ -= count < examined_ ? count : examined_;
+        last_speech_end_ -= count < last_speech_end_ ? count : last_speech_end_;
+    }
     bool heard_speech() const { return heard_speech_; }
     double speech_seconds() const;   // total loud time, so a click or cough can be told from a word
     double silence_seconds() const;  // since the last speech (since the start if none yet)

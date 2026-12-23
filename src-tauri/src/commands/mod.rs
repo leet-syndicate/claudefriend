@@ -1,5 +1,8 @@
 pub mod activity;
+pub mod ai;
+pub mod ai_list;
 pub mod capabilities;
+pub mod cloud;
 pub mod media;
 pub mod microphones;
 pub mod settings;

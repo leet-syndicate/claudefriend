@@ -8,7 +8,7 @@ pub async fn get_dictation_capabilities() -> Capabilities {
     let started = std::time::Instant::now();
     let capabilities = tauri::async_runtime::spawn_blocking(detect)
         .await
-        .unwrap_or(Capabilities { gpu: None });
+        .unwrap_or_default();
     devlog::log(
         "settings",
         format!(

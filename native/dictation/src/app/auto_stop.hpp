@@ -18,6 +18,12 @@ public:
 
     void begin(const std::string& model, const TranscribeOptions& options, bool quick = false, double scale = 1.0);  // quick: buzzword sessions, shorter waits
     Action tick(const std::vector<float>& audio);
+    void discard(size_t count) {  // the recording dropped its first `count` samples
+        endpointer_.discard(count);
+        ++generation_;  // a running check heard audio that is gone
+        checked_ = false;
+        transcript_.reset();
+    }
     // The transcript the decision was based on, if nothing was said after it (saves a second decode).
     std::optional<std::string> take_transcript();
     void wait();  // blocks until a running check is done; call before using the transcriber elsewhere

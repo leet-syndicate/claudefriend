@@ -1,4 +1,5 @@
 #pragma once
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,7 @@ private:
     bool decode(const std::vector<float>& samples, int threads, const TranscribeOptions& options, std::string& text,
                 std::string& error);
 
+    std::recursive_mutex lock_;  // one caller at a time: pause checks and long-recording pieces overlap
     whisper_context* context_ = nullptr;
     std::string loaded_path_;
     bool loaded_gpu_ = true;

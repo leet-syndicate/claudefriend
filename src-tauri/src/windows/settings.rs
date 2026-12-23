@@ -20,7 +20,7 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
         WebviewUrl::App("index.html?view=settings".into()),
     )
     .title("ClaudeFriend Settings")
-    .inner_size(780.0, 620.0)
+    .inner_size(980.0, 620.0)
     // No native frame: the page draws its own rounded, island-style one.
     .decorations(false)
     .transparent(true)

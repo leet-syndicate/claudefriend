@@ -1,9 +1,11 @@
 import type { ComponentType } from "react";
 import type { useSettings } from "../hooks/useSettings";
 
-type Ctx = ReturnType<typeof useSettings>;
+export type Ctx = ReturnType<typeof useSettings>;
 export interface SectionProps {
   ctx: Ctx;
+  /** Jumps to another settings page. */
+  open: (section: string) => void;
 }
 
 export interface Section {

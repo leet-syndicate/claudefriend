@@ -1,5 +1,6 @@
 #include "app/engine.hpp"
 #include "app/engine/messages.hpp"
+#include "core/text.hpp"
 
 #include <iostream>
 
@@ -17,6 +18,8 @@ void Engine::read_commands() {
             PostThreadMessageW(loop_thread_, kDisable, 0, 0);
         } else if (command == "ping") {
             PostThreadMessageW(loop_thread_, kPing, 0, 0);
+        } else if (command == "type") {
+            output_.push([this, text = unescape(arg)] { write_out(text); });
         } else if (command == "quit") {
             break;
         } else {
@@ -34,6 +37,8 @@ void Engine::read_commands() {
                 commands_enabled_ = arg == "1";
             } else if (command == "autostop") {
                 auto_stop_enabled_ = arg == "1";
+            } else if (command == "rewrite") {
+                rewrite_ = arg == "1";
             } else if (command == "developer") {
                 developer_ = arg == "1";
                 options_.prompt = developer_ ? whisper_prompt(vocabulary_) : "";
@@ -46,6 +51,8 @@ void Engine::read_commands() {
                 auto_stop_scale_ = arg == "quick" ? 0.6 : arg == "patient" ? 1.6 : 1.0;
             } else if (command == "buzzwordmatch") {
                 wake_tolerance_percent_ = arg == "strict" ? 30 : arg == "lenient" ? 70 : 50;
+            } else if (command == "limit") {
+                limit_minutes_ = std::atoi(arg.c_str());
             } else if (command == "buzzword") {
                 buzzword_ = arg;
             }

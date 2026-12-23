@@ -10,6 +10,8 @@
 
 namespace {
 
+constexpr size_t kKeepOnClipboard = 600;  // characters
+
 void key(WORD vk, bool up) {
     INPUT input{};
     input.type = INPUT_KEYBOARD;
@@ -53,7 +55,8 @@ bool paste(const std::wstring& text) {
     key('V', true);
     key(VK_CONTROL, true);
     Sleep(250);  // let the app read the clipboard before we put the old text back
-    if (!previous.empty()) set_clipboard_text(previous);
+    // A long dictation stays on the clipboard: if it landed in the wrong window, Ctrl+V gets it back.
+    if (!previous.empty() && text.size() < kKeepOnClipboard) set_clipboard_text(previous);
     return true;
 }
 

@@ -26,3 +26,15 @@ std::wstring single_line(const std::wstring& text) {
     }
     return out;
 }
+
+std::string unescape(const std::string& line) {
+    std::string out;
+    for (size_t i = 0; i < line.size(); ++i) {
+        if (line[i] == '\\' && i + 1 < line.size()) {
+            out += line[++i] == 'n' ? '\n' : line[i];
+        } else {
+            out += line[i];
+        }
+    }
+    return out;
+}

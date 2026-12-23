@@ -21,6 +21,8 @@ public:
     bool start(unsigned device_id, std::string& error, const std::string* exclusive_name = nullptr);
     void poll();
     const std::vector<float>& samples() const { return samples_; }  // captured so far
+    // Forgets the first `count` samples, already transcribed by a long recording.
+    void discard(size_t count) { samples_.erase(samples_.begin(), samples_.begin() + count); }
     std::vector<float> stop();  // stops the microphone and returns everything captured
 
 private:
