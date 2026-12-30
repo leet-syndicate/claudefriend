@@ -1,6 +1,7 @@
 import { SettingRow } from "../components/controls/SettingRow";
 import { Toggle } from "../components/controls/Toggle";
 import { SegmentedControl } from "../components/controls/SegmentedControl";
+import { WeatherRows } from "./WeatherRows";
 import type { SectionProps } from "./types";
 
 const COLLAPSE_OPTIONS = [
@@ -47,6 +48,7 @@ export function IslandSection({ ctx }: SectionProps) {
           onChange={(v) => updateIsland({ autoCollapseSeconds: Number(v) })}
         />
       </SettingRow>
+      <WeatherRows ctx={ctx} />
       <p className="mt-3 text-xs text-white/35">
         Changes apply the next time the island opens.
       </p>

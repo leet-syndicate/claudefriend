@@ -21,6 +21,7 @@ impl Engine {
         self.send(&format!("compute\t{}", settings.compute.as_str()))?;
         self.send(&format!("commands\t{}", u8::from(settings.voice_commands)))?;
         self.send(&format!("appcommands\t{}", u8::from(settings.app_commands)))?;
+        self.send(&format!("spotify\t{}", u8::from(settings.spotify_commands)))?;
         let ai = Rewrite::from(settings).on() && ai_ready;
         self.send(&format!("rewrite\t{}", u8::from(ai)))?;
         let developer = settings.developer_mode;

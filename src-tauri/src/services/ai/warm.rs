@@ -16,8 +16,11 @@ impl AiService {
             (Task::Compress, rules.compress),
         ] {
             let cloud = route::cloud_target(app, s, task).is_some();
-            if let Some(model) =
-                route::local_model(app, s, task).filter(|_| s.enabled && needed && !cloud)
+            // Advanced commands ask the local editing model, so keep it loaded for them.
+            let commands =
+                task == Task::Edit && s.voice_commands && s.app_commands && s.advanced_commands;
+            if let Some(model) = route::local_model(app, s, task)
+                .filter(|_| s.enabled && (needed && !cloud || commands))
             {
                 wanted.push(model);
             }

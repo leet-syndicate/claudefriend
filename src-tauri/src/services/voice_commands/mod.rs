@@ -1,5 +1,7 @@
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::services::dictation::{emit, DictationState};
+use crate::services::spotify;
 use crate::windows;
 
 mod apps;
@@ -7,7 +9,10 @@ mod apps;
 /// Runs a voice command recognized by the dictation engine (ids come from the engine).
 pub fn run(app: &AppHandle, id: &str) {
     if let Some((kind, name)) = id.split_once('\t') {
-        return apps::run(kind, name);
+        if kind == "spotify" {
+            return play(app, name);
+        }
+        return apps::run(app, kind, name);
     }
     match id {
         "open_settings" => {
@@ -26,4 +31,15 @@ pub fn run(app: &AppHandle, id: &str) {
         }
         other => eprintln!("unknown voice command: {other}"),
     }
+}
+
+/// Own thread: network calls must not stall the engine's output.
+fn play(app: &AppHandle, command: &str) {
+    let (app, command) = (app.clone(), command.to_string());
+    std::thread::spawn(move || {
+        if let Err(message) = spotify::run(&app, &command) {
+            eprintln!("voice command failed: {message}");
+            emit(&app, DictationState::Error { message });
+        }
+    });
 }

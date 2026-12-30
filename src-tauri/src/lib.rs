@@ -19,13 +19,17 @@ pub fn run() {
         .manage(AiService::default())
         .manage(UpdateState::default())
         .invoke_handler(tauri::generate_handler![
-            commands::set_island_hit_area,
+            commands::island::set_island_hit_area,
+            commands::island::get_island_edge,
+            commands::island::drag_island,
             commands::ai_list::list_ai_models,
             commands::ai::download_ai_model,
             commands::ai::cancel_ai_download,
             commands::ai::remove_ai_model,
             commands::ai::benchmark_ai_model,
             commands::cloud::cloud_status,
+            commands::spotify::spotify_connected,
+            commands::spotify::spotify_connect,
             commands::cloud::set_cloud_key,
             commands::cloud::list_cloud_models,
             commands::activity::get_activity,
@@ -39,6 +43,7 @@ pub fn run() {
             commands::settings::open_github_url,
             commands::microphones::list_microphones,
             commands::media::is_media_playing,
+            commands::weather::get_weather,
             commands::capabilities::get_dictation_capabilities,
             commands::updates::get_update_status,
             commands::updates::check_for_update,
@@ -48,7 +53,9 @@ pub fn run() {
             let island = app
                 .get_webview_window("island")
                 .ok_or("island window missing from config")?;
-            windows::island::place_top_center(&island, None)?;
+            let placement = windows::placement::load(app.handle());
+            windows::island::place(&island, &placement)?;
+            app.state::<HitArea>().set_edge(placement.edge);
             spawn_click_through(island.clone(), app.state::<HitArea>().inner().clone());
             island.show()?;
             services::devlog::spawn_watchdog(app.handle().clone());

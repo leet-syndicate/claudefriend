@@ -36,6 +36,12 @@ pub struct DictationSettings {
     pub voice_commands: bool,
     /// Also "open Discord" / "close VS Code"; needs `voice_commands`.
     pub app_commands: bool,
+    /// The local AI decides whether "open <name>" is an app or a website; needs `app_commands`.
+    pub advanced_commands: bool,
+    /// "pause Spotify", "play song …" and the like; needs `voice_commands`.
+    pub spotify_commands: bool,
+    /// From the user's own app on developer.spotify.com; not a secret.
+    pub spotify_client_id: String,
     /// Input device name; `None` means the system default.
     pub microphone: Option<String>,
     /// While listening, hold the microphone exclusively so other apps (voice chat) hear nothing.
@@ -70,6 +76,9 @@ impl Default for DictationSettings {
             dev_vocabulary: String::new(),
             voice_commands: false,
             app_commands: false,
+            advanced_commands: false,
+            spotify_commands: false,
+            spotify_client_id: String::new(),
             microphone: None,
             exclusive_mic: false,
             hotkey: "Ctrl+Shift+D".into(),

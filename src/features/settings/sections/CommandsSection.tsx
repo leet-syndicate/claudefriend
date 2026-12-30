@@ -1,6 +1,7 @@
 import { SettingRow } from "../components/controls/SettingRow";
 import { Toggle } from "../components/controls/Toggle";
 import { Dropdown } from "../components/controls/Dropdown";
+import { SpotifyRows } from "./SpotifyRows";
 import type { SectionProps } from "./types";
 
 export function CommandsSection({ ctx }: SectionProps) {
@@ -33,6 +34,20 @@ export function CommandsSection({ ctx }: SectionProps) {
             onChange={(appCommands) => updateDictation({ appCommands })}
           />
         </SettingRow>
+        <Dropdown open={d.appCommands}>
+          <SettingRow
+            title="Advanced commands"
+            description='The AI on your PC works out whether "open …" means an installed app or a website. Websites need a downloaded AI model.'
+          >
+            <Toggle
+              label="Advanced commands"
+              checked={d.advancedCommands}
+              disabled={off}
+              onChange={(advancedCommands) => updateDictation({ advancedCommands })}
+            />
+          </SettingRow>
+        </Dropdown>
+        <SpotifyRows ctx={ctx} />
       </Dropdown>
     </>
   );

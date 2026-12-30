@@ -5,3 +5,6 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 It bundles or builds on third-party software under their own licenses, including
 Tauri, React, whisper.cpp and the JetBrains Mono Nerd Font.
+
+The weather map bundles city data from GeoNames (https://www.geonames.org), licensed under
+CC BY 4.0, and country shapes from Natural Earth (public domain).

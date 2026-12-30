@@ -22,6 +22,7 @@ pub use command::command;
 pub use devices::{list_input_devices, Microphone};
 use engine::Engine;
 use start::start;
+pub use state::{emit, DictationState};
 
 /// Runs the C++ dictation engine (hotkey, microphone, Whisper, typing) as a child
 /// process while dictation is enabled, and relays its state to the UI.

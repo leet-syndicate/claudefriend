@@ -47,6 +47,8 @@ void Engine::read_commands() {
                 options_.prompt = developer_ ? whisper_prompt(arg) : "";
             } else if (command == "appcommands") {
                 app_commands_enabled_ = arg == "1";
+            } else if (command == "spotify") {
+                spotify_enabled_ = arg == "1";
             } else if (command == "autostopspeed") {
                 auto_stop_scale_ = arg == "quick" ? 0.6 : arg == "patient" ? 1.6 : 1.0;
             } else if (command == "buzzwordmatch") {

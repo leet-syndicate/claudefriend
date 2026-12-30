@@ -18,6 +18,19 @@
       transform: scaleY(1);
     }
   }
+  --animate-blob: blob 1.4s ease-in-out infinite;
+  @keyframes blob {
+    0%,
+    100% {
+      border-radius: 46% 54% 58% 42% / 45% 47% 53% 55%;
+    }
+    33% {
+      border-radius: 60% 40% 47% 53% / 40% 58% 42% 60%;
+    }
+    66% {
+      border-radius: 41% 59% 43% 57% / 58% 41% 59% 42%;
+    }
+  }
   --font-sans: "JetBrainsMono Nerd Font", "Segoe UI", system-ui, sans-serif;
   --ease-island: cubic-bezier(0.32, 0.72, 0, 1);
 }

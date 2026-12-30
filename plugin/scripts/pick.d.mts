@@ -14,6 +14,8 @@ export interface PickOptions {
   weatherChance?: number;
   persistent?: string | null;
 }
+/** Open-Meteo / WMO weathercode -> weather GIF path. */
+export function weatherFromWmo(code: number): string | undefined;
 export function pickAnim(
   state?: SessionState,
   now?: number,

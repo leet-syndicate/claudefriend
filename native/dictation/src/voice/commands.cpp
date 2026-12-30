@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/text.hpp"
+#include "voice/spotify.hpp"
 
 namespace {
 
@@ -32,7 +33,10 @@ const Command kCommands[] = {
     {"collapse", L"einklappen"},           {"collapse", L"zuklappen"},
 };
 
-const std::set<std::wstring> kFiller = {L"the", L"please", L"hey", L"claude", L"bitte", L"die", L"den", L"mal"};
+const std::set<std::wstring> kFiller = {L"the", L"please", L"bitte", L"die", L"den", L"mal"};
+// Dropped only before the command, so "open Claude" keeps its name.
+const std::set<std::wstring> kLeadIn = {L"hey", L"claude", L"okay", L"ok", L"so", L"um", L"uh",
+                                        L"now", L"just", L"can", L"could", L"would", L"you"};
 
 std::wstring normalize(const std::string& utf8) {
     std::wstring text = to_wide(utf8);
@@ -44,7 +48,7 @@ std::wstring normalize(const std::string& utf8) {
     std::wistringstream words(text);
     std::wstring word, out;
     while (words >> word) {
-        if (kFiller.count(word)) continue;
+        if (kFiller.count(word) || (out.empty() && kLeadIn.count(word))) continue;
         out += (out.empty() ? L"" : L" ") + word;
     }
     return out;
@@ -59,6 +63,9 @@ std::optional<std::string> match_app_command(const std::wstring& spoken) {
     size_t space = spoken.find(L' ');
     if (space == std::wstring::npos) return std::nullopt;
     std::wstring name = spoken.substr(space + 1);
+    // "open up X for me"
+    if (name.starts_with(L"up ")) name.erase(0, 3);
+    if (name.ends_with(L" for me")) name.erase(name.size() - 7);
     // shortcut: more than 3 words is treated as a sentence being dictated, not an app name.
     if (std::count(name.begin(), name.end(), L' ') >= 3) return std::nullopt;
     for (const auto& verb : kVerbs) {
@@ -67,12 +74,21 @@ std::optional<std::string> match_app_command(const std::wstring& spoken) {
     return std::nullopt;
 }
 
+// Whisper glues quick speech into "OpenSuperBase". The capital and the length keep "Opening" and "OpenAI" whole.
+std::string unglue(std::string text) {
+    bool glued = text.size() >= 8 && text.starts_with("Open") && text[4] >= 'A' && text[4] <= 'Z' &&
+                 text.find(' ') == std::string::npos;
+    if (glued) text.insert(4, " ");
+    return text;
+}
+
 }  // namespace
 
-std::optional<std::string> match_command(const std::string& utf8, bool apps) {
-    std::wstring spoken = normalize(utf8);
+std::optional<std::string> match_command(const std::string& utf8, bool apps, bool spotify) {
+    std::wstring spoken = normalize(unglue(utf8));
     for (const Command& command : kCommands) {
         if (spoken == command.phrase) return command.id;
     }
+    if (auto music = spotify ? match_spotify(spoken) : std::nullopt) return music;
     return apps ? match_app_command(spoken) : std::nullopt;
 }

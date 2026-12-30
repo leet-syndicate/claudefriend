@@ -9,3 +9,14 @@ export interface IslandSize {
 export function setIslandHitArea(size: IslandSize): Promise<void> {
   return invoke("set_island_hit_area", { width: size.width, height: size.height });
 }
+
+export type Edge = "top" | "bottom" | "left" | "right";
+
+export function getIslandEdge(): Promise<Edge> {
+  return invoke("get_island_edge");
+}
+
+/** Moves the island with the cursor until release; resolves to the edge it snapped to. */
+export function dragIsland(): Promise<Edge> {
+  return invoke("drag_island");
+}

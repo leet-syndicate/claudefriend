@@ -3,6 +3,21 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub(super) fn open(name: &str) -> Result<(), String> {
+    let found = candidates(name);
+    let (_, path) = found.first().ok_or(format!("no app named {name}"))?;
+    launch(path)
+}
+
+pub(super) fn launch(path: &Path) -> Result<(), String> {
+    Command::new("explorer.exe")
+        .arg(path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Start Menu shortcuts that could be `name`, best first.
+pub(super) fn candidates(name: &str) -> Vec<(String, PathBuf)> {
     let mut roots = Vec::new();
     for var in ["ProgramData", "APPDATA"] {
         if let Ok(base) = std::env::var(var) {
@@ -26,12 +41,7 @@ pub(super) fn open(name: &str) -> Result<(), String> {
     }
     // Exact name first, then the shortest ("Discord" beats "Discord PTB Updater").
     found.sort_by_key(|(stem, _)| (stem != name, stem.len()));
-    let (_, path) = found.first().ok_or(format!("no app named {name}"))?;
-    Command::new("explorer.exe")
-        .arg(path)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    found
 }
 
 fn collect(dir: &Path, name: &str, depth: u8, out: &mut Vec<(String, PathBuf)>) {

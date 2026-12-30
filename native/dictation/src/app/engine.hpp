@@ -52,6 +52,7 @@ private:
     std::string model_path_, microphone_, buzzword_;
     bool exclusive_mic_ = false;  // listening keeps the microphone from other apps
     bool hold_mode_ = false, commands_enabled_ = false, app_commands_enabled_ = false, auto_stop_enabled_ = false;
+    bool spotify_enabled_ = false;
     bool rewrite_ = false;  // the app edits the text with a local AI model before it is typed
     bool developer_ = false;  // prime Whisper with technical terms and vocabulary_
     std::string vocabulary_;

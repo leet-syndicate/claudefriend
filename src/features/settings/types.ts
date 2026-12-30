@@ -34,6 +34,11 @@ export interface DictationSettings {
   readonly voiceCommands: boolean;
   /** Also "open Discord" / "close VS Code"; needs voiceCommands. */
   readonly appCommands: boolean;
+  /** The local AI decides whether "open <name>" is an app or a website; needs appCommands. */
+  readonly advancedCommands: boolean;
+  /** "pause Spotify", "play song …" and the like. */
+  readonly spotifyCommands: boolean;
+  readonly spotifyClientId: string;
   /** Input device name; null means the system default. */
   readonly microphone: string | null;
   /** Hold the microphone exclusively while listening so other apps hear nothing. */
@@ -52,6 +57,11 @@ export interface IslandSettings {
   readonly showUsage: boolean;
   /** Seconds after opening until the island collapses by itself; 0 = never. */
   readonly autoCollapseSeconds: number;
+  /** True only after the user agreed to use Open-Meteo. */
+  readonly weather: boolean;
+  readonly weatherLat: number | null;
+  readonly weatherLon: number | null;
+  readonly weatherPlace: string;
 }
 
 export interface Settings {

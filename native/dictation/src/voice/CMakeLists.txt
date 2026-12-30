@@ -1,1 +1,1 @@
-cf_component(voice SOURCES commands.cpp LINKS cf_core)
+cf_component(voice SOURCES commands.cpp spotify.cpp LINKS cf_core)

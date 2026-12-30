@@ -3,9 +3,11 @@ use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 
 use super::catalog::Model;
+use super::route::{self, Task};
 use super::server::Server;
 use super::target::{Api, Target};
-use super::{store, AiService};
+use super::{chat, store, AiService};
+use crate::services::settings::DictationSettings;
 
 impl AiService {
     /// The running server for a model, (re)starting it if needed.
@@ -34,6 +36,20 @@ impl AiService {
             max_tokens: 1024,
             effort: "low",
         })
+    }
+
+    /// One short question for the editing model on this computer; never the cloud.
+    pub fn ask_local(
+        &self,
+        app: &AppHandle,
+        s: &DictationSettings,
+        system: &str,
+        user: &str,
+    ) -> Result<String, String> {
+        let model = route::local_model(app, s, Task::Edit).ok_or("no local AI model")?;
+        let mut target = self.local(app, model, s.compute.as_str() == "cpu")?;
+        target.max_tokens = 30;
+        Ok(chat::complete(&target, system, user)?.text)
     }
 
     /// Unloads every model that isn't in `keep`.

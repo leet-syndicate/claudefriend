@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState, type RefObject } from "react";
 import { pickAnim, type SessionState } from "../../../../plugin/scripts/pick.mjs";
+import { useWeather } from "../../weather/useWeather";
 import { preload } from "../clips";
 import { useAnimator, type Frame } from "./useAnimator";
 
@@ -18,12 +19,21 @@ interface Picker {
  * rotation only runs when Claude is idle, and an idle pick is kept (and paused) across events
  * so the island returns to the same idle animation afterwards.
  */
-function choose(state: SessionState | null, now: number, picker: Picker, music: boolean) {
+function choose(
+  state: SessionState | null,
+  now: number,
+  picker: Picker,
+  music: boolean,
+  weather: string | undefined,
+) {
   const stale = state?.updatedAt !== undefined && now - state.updatedAt > STALE_MS;
   const session = stale ? { updatedAt: state?.updatedAt } : (state ?? {});
   const result = pickAnim(session, now, {
     previous: picker.idle?.anim,
     mediaPlaying: music,
+    weather,
+    // The default (1 in 20) is so rare it looks broken.
+    weatherChance: 0.3,
   });
   const elapsed = now - picker.last;
   picker.last = now;
@@ -43,6 +53,7 @@ export function useAnimation(
   mediaPlaying: RefObject<boolean>,
 ): Frame | undefined {
   const [wanted, setWanted] = useState<string>();
+  const weather = useWeather();
 
   useEffect(() => {
     // Runs while the island is collapsed too: the GIF is already chosen and decoded when it opens.
@@ -53,7 +64,13 @@ export function useAnimation(
         .catch(() => null)
         .then((state) => {
           if (cancelled) return;
-          const anim = choose(state, Date.now(), picker, mediaPlaying.current);
+          const anim = choose(
+            state,
+            Date.now(),
+            picker,
+            mediaPlaying.current,
+            weather.current,
+          );
           const id = anim.replace(/\.gif$/, "");
           preload(id);
           setWanted((previous) => {
@@ -68,7 +85,7 @@ export function useAnimation(
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [mediaPlaying]);
+  }, [mediaPlaying, weather]);
 
   return useAnimator(wanted, enabled);
 }

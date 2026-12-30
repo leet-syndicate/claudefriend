@@ -4,16 +4,24 @@ use std::time::Duration;
 
 use tauri::WebviewWindow;
 
+use super::geometry::on_pill;
+use super::placement::Edge;
+
 /// Logical size of the visible pill (flares included), shared with the poller.
 #[derive(Clone, Default)]
-pub struct HitArea(Arc<Mutex<(f64, f64)>>);
+pub struct HitArea(Arc<Mutex<(f64, f64, Edge)>>);
 
 impl HitArea {
     pub fn set(&self, width: f64, height: f64) {
-        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = (width, height);
+        let mut area = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        (area.0, area.1) = (width, height);
     }
 
-    fn get(&self) -> (f64, f64) {
+    pub fn set_edge(&self, edge: Edge) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).2 = edge;
+    }
+
+    fn get(&self) -> (f64, f64, Edge) {
         *self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
@@ -37,8 +45,8 @@ pub fn spawn_click_through(window: WebviewWindow, area: HitArea) {
     });
 }
 
-/// The pill is horizontally centered and flush with the window's top edge.
-fn cursor_inside(window: &WebviewWindow, (width, height): (f64, f64)) -> Option<bool> {
+/// The pill is flush with the window's docked edge and centered along it.
+fn cursor_inside(window: &WebviewWindow, (width, height, edge): (f64, f64, Edge)) -> Option<bool> {
     let cursor = window.cursor_position().ok()?;
     let pos = window.outer_position().ok()?;
     let size = window.outer_size().ok()?;
@@ -46,6 +54,9 @@ fn cursor_inside(window: &WebviewWindow, (width, height): (f64, f64)) -> Option<
 
     let x = (cursor.x - f64::from(pos.x)) / scale;
     let y = (cursor.y - f64::from(pos.y)) / scale;
-    let left = (f64::from(size.width) / scale - width) / 2.0;
-    Some(x >= left && x <= left + width && y >= 0.0 && y <= height)
+    let window = (
+        f64::from(size.width) / scale,
+        f64::from(size.height) / scale,
+    );
+    Some(on_pill(edge, (x, y), window, (width, height)))
 }
